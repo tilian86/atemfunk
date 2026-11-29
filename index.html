@@ -695,7 +695,7 @@
 
   <!-- Version = Nummer aus CACHE "atemfunk-vN" in sw.js – beim Hochzählen hier mitziehen -->
   <!-- padding-bottom: Platz für die feste Navigation, sonst liegt das Ende der Startseite darunter -->
-  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 77<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
+  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 78<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
 
 </div>
 
@@ -2325,15 +2325,18 @@ renderFlex();
     }, 300);
   }
 }
-/* Vom Gefühls-Check (gefuehl.html): ?prog=gefuehl-5 – Ton braucht auf iOS eine Berührung, darum Startknopf */
+/* Direktstart eines festen Programms: ?prog=gefuehl-5 (vom Gefühls-Check, gefuehl.html); seit Version 78 auch
+   ?prog=notbremse-3 und ?prog=panik-3 (QR-Code, Homescreen-Symbol). Ton braucht auf iOS eine Berührung, darum Startknopf */
 {
   const pr = new URLSearchParams(location.search).get("prog");
-  if (pr === "gefuehl-5") {
+  const DIREKT = { "gefuehl-5": "Gefühl im Körper spüren", "notbremse-3": "Notbremse", "panik-3": "Panik" };
+  if (pr && Object.prototype.hasOwnProperty.call(DIREKT, pr)) {
+    const mn = +pr.split("-")[1];
     history.replaceState(null, "", "index.html");
     const k = document.createElement("div");
     k.className = "gefuehl-start";
-    k.innerHTML = '<button class="vid puls" type="button">▶ Gefühl im Körper spüren · 5 Min</button><button class="link" type="button">später</button>';
-    k.children[0].addEventListener("click", () => { k.remove(); startSession(5, "gefuehl-5"); });
+    k.innerHTML = '<button class="vid puls" type="button">▶ ' + DIREKT[pr] + ' · ' + mn + ' Min</button><button class="link" type="button">später</button>';
+    k.children[0].addEventListener("click", () => { k.remove(); startSession(mn, pr); });
     k.children[1].addEventListener("click", () => k.remove());
     document.body.appendChild(k);
   }
