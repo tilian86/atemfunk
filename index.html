@@ -132,6 +132,8 @@
                    background: #0b1026; border: 1px solid rgba(216,196,143,0.4); box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
   .gefuehl-start .vid { width: 100%; text-align: center; margin: 0; }
   .gefuehl-start .puls { animation: puls 1.2s ease-in-out 3; }
+  .gefuehl-start .hinweis112 { font-size: 14px; line-height: 1.4; text-align: center; margin-top: 10px; color: var(--ink); }
+  .gefuehl-start .hinweis112 a { color: inherit; font-weight: 600; display: inline-block; padding: 8px 6px; }
   .gefuehl-start .link { background: none; border: 0; color: var(--ink-dim); font: inherit; font-size: 13px; min-height: 40px; cursor: pointer; }
   .runter.zweireihig { flex-wrap: wrap; }      /* Einfach sitzen: sieben Längen, 4 + 3 */
   .offline-wahl { display: flex; gap: 10px; margin-bottom: 10px; }
@@ -695,7 +697,7 @@
 
   <!-- Version = Nummer aus CACHE "atemfunk-vN" in sw.js – beim Hochzählen hier mitziehen -->
   <!-- padding-bottom: Platz für die feste Navigation, sonst liegt das Ende der Startseite darunter -->
-  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 78<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
+  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 79<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
 
 </div>
 
@@ -1641,11 +1643,47 @@ function setMediaSession(titel, min) {
   } catch {}
 }
 
+/* Version 79: Bei festen Meditationen ist die Tonspur die Uhr (alle Spuren sind auf die Sekunde so lang wie
+   angegeben). Hängt die Stimme – Anruf, Navi-Ansage, Funkloch –, wartet die Restzeit mit, statt weiterzulaufen
+   und am Ende den Schluss abzuschneiden. Kommt 15 s lang gar nichts nach, läuft die Zeit still weiter. */
+function uhrAnTon() {
+  const s = session;
+  if (!s || !s.guided || !s.progQuelle || s.leftMsAtPause || !audio.getAttribute("src") || audio.ended || !(audio.currentTime > 0)) return;
+  const jetzt = Date.now(), pos = audio.currentTime;
+  if (!s.tonStand || s.tonStand.pos !== pos) { s.tonStand = { pos, seit: jetzt }; s.tonHaengt = false; }
+  else if (!audio.paused && jetzt - s.tonStand.seit > 15000) s.tonHaengt = true;
+  if (s.tonHaengt) return;
+  const soll = jetzt + (s.totalSec - pos) * 1000;
+  if (Math.abs(soll - s.endAt) > 700) { s.endAt = soll; s.uhrGestellt = true; if (s.armEndTimer) s.armEndTimer(); }
+}
+
+/* Hält etwas von außen die Stimme an (Anruf, Kopfhörer raus, Siri), geht die ganze Sitzung in Pause.
+   Setzt das System den Ton selbst wieder fort, läuft auch die Sitzung weiter – sonst „Weiter“ tippen. */
+function tonVonAussen() {
+  audio.addEventListener("pause", () => {
+    const s = session, seit = Date.now();
+    if (!s || !s.guided || s.leftMsAtPause || audio.ended || audio.muted) return;
+    setTimeout(() => {   /* kurz warten: Stimmwechsel und Ansagen fangen sich selbst */
+      if (session !== s || s.leftMsAtPause || !audio.paused || audio.ended || !audio.getAttribute("src") || !(audio.currentTime > 0)) return;
+      s.endAt += Date.now() - seit;
+      togglePause(true);
+      s.tonLief = true;
+      s.vonAussen = true;
+      s.notizVorher = $("sessionNote").textContent;
+      $("sessionNote").textContent = "Unterbrochen – mit „Weiter“ geht es an derselben Stelle weiter.";
+    }, 300);
+  });
+  audio.addEventListener("play", () => { if (session && session.vonAussen && session.leftMsAtPause) togglePause(false); });
+}
+tonVonAussen();
+
 /* Die Zeit ist um: nicht mitten im Atemzug abbrechen, sondern die angefangene
    Runde zu Ende führen (… einatmen, halten, ausatmen) und erst dann schließen.
    Bei Stimmführung und beim freien Atmen gibt es keine Runde – da endet es sofort. */
 function maybeFinish() {
-  if (!session || session.offen) return;
+  if (!session || session.offen || session.leftMsAtPause) return;
+  uhrAnTon();
+  if (session.uhrGestellt) { session.uhrGestellt = false; if (session.endAt - Date.now() > 700) return; }   /* Tonspur ist noch nicht so weit, der Endtimer steht neu */
   if (session.ausklang) { finishSession(true); return; }        /* Runde ist zu Ende */
   /* Die Uhr läuft ab Tipp, die Tonspur erst ab dem Laden – sie hinkt ein paar
      Sekunden nach. Also den letzten Satz ausreden lassen, höchstens 20 s. */
@@ -1768,7 +1806,7 @@ const PROG_TITEL = { "runterkommen-5": "Runterkommen", "runterkommen-10": "Runte
 function atemZustand(s) {
   let t = elapsedOf(s);
   if (!s.atemPlan) return breathState(t, s.rhythm);
-  if (s.guided && audio.getAttribute("src") && audio.currentTime > 0 && !audio.ended) t = audio.currentTime;
+  if (s.guided && !s.tonHaengt && audio.getAttribute("src") && audio.currentTime > 0 && !audio.ended) t = audio.currentTime;
   let i = 0;
   while (i + 1 < s.atemPlan.length && t >= s.atemPlan[i + 1][0]) i++;
   if (i !== s.planTeil) {
@@ -2018,8 +2056,9 @@ async function startSession(min, prog, flexArt, klang) {
     try {
       await audio.play();
     } catch {
-      audio.removeAttribute("src");
-      if (session) $("sessionNote").textContent = "Stimme nicht verfügbar – Sitzung läuft ohne Stimme.";
+      if (session && session.leftMsAtPause) session.tonLief = true;   /* schon beim Laden auf Pause getippt: Stimme behalten */
+      else audio.removeAttribute("src");
+      if (session && !session.leftMsAtPause) $("sessionNote").textContent = "Stimme nicht verfügbar – Sitzung läuft ohne Stimme.";
     }
   }
   if (!session) { audio.pause(); audio.removeAttribute("src"); return; } /* während play() beendet */
@@ -2033,7 +2072,7 @@ async function startSession(min, prog, flexArt, klang) {
 
   const armEndTimer = () => {
     clearTimeout(session.endTimer);
-    if (session.offen) return;
+    if (session.offen || session.leftMsAtPause) return;
     session.endTimer = setTimeout(maybeFinish, Math.max(0, session.endAt - Date.now()) + 50);
   };
   session.armEndTimer = armEndTimer;
@@ -2042,6 +2081,7 @@ async function startSession(min, prog, flexArt, klang) {
   /* Ablauf-Logik über einen Timer (läuft auch, wenn der Tab nicht sichtbar ist) */
   const tick = () => {
     if (!session || session.leftMsAtPause) return;
+    uhrAnTon();
     const leftMs = session.offen ? Infinity : Math.max(0, session.endAt - Date.now());
     const elapsed = elapsedOf(session);
     const bs = atemZustand(session);
@@ -2122,6 +2162,8 @@ function togglePause(forcePause) {
     if (session.offen) session.pausedMs = (session.pausedMs || 0) + (Date.now() - session.pauseStartedAt);
     else session.endAt = Date.now() + session.leftMsAtPause;
     session.leftMsAtPause = null;
+    if (session.vonAussen) { session.vonAussen = false; $("sessionNote").textContent = session.notizVorher || ""; }
+    session.tonStand = null;
     session.lastLabel = null;
     session.lastSecond = -1;
     if (session.tonLief && voiceOn()) audio.play().catch(() => {});
@@ -2168,7 +2210,7 @@ function finishSession(completed) {
     eintrag.min = (completed && !offen) ? min : elapsedSec / 60;
     const { streak, stats } = recordSession(credited, eintrag);
     $("doneTitle").textContent = (completed && !offen) ? "Gut gemacht." : (offen ? "Schön, dass du da warst." : "Zählt trotzdem.");
-    $("doneSub").textContent = credited + " " + (credited === 1 ? "Minute" : "Minuten") + (warKlang ? " mit " + KLANG_NAME[warKlang] : " Atemmeditation") + " · " + streak + (streak === 1 ? " Tag" : " Tage") + " in Folge";
+    $("doneSub").textContent = credited + " " + (credited === 1 ? "Minute" : "Minuten") + (warKlang ? " mit " + KLANG_NAME[warKlang] : eintrag.art === "atmen" ? " Atemmeditation" : " · " + eintrag.titel) + " · " + streak + (streak === 1 ? " Tag" : " Tage") + " in Folge";
     if (warFrage) {
       $("doneSub").textContent = "„" + warFrage + "“";
       store.set("atemfunk_letzte_frage", warFrage);
@@ -2335,9 +2377,11 @@ renderFlex();
     history.replaceState(null, "", "index.html");
     const k = document.createElement("div");
     k.className = "gefuehl-start";
-    k.innerHTML = '<button class="vid puls" type="button">▶ ' + DIREKT[pr] + ' · ' + mn + ' Min</button><button class="link" type="button">später</button>';
-    k.children[0].addEventListener("click", () => { k.remove(); startSession(mn, pr); });
-    k.children[1].addEventListener("click", () => k.remove());
+    k.innerHTML = '<button class="vid puls" type="button">▶ ' + DIREKT[pr] + ' · ' + mn + ' Min</button>' +
+      (pr === "panik-3" ? '<div class="hinweis112">Zum ersten Mal so oder Schmerz in der Brust: <a href="tel:112">112</a></div>' : "") +
+      '<button class="link" type="button">später</button>';
+    k.querySelector(".vid").addEventListener("click", () => { k.remove(); startSession(mn, pr); });
+    k.querySelector(".link").addEventListener("click", () => k.remove());
     document.body.appendChild(k);
   }
 }
