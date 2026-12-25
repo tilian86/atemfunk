@@ -3,9 +3,10 @@
 Text ab. Weicht ein Satz ab (Ähnlichkeit < 0,9), wird er bis zu dreimal neu geholt; der beste
 Take bleibt im Cache, die Bau-Skripte nehmen dann ihn. Danach das Bau-Skript neu laufen lassen.
 
-Aufruf: python3 tools/tts_pruefen.py <modul> [--nur w|m] [--grok]
+Aufruf: python3 tools/tts_pruefen.py <modul> [--nur w|m] [--anfang tb,tc] [--grok]
 <modul>: taeglich_texte, innehalten_texte, sitzen_texte (S + ZUEGE), runter_texte (Sätze in TEXTE),
 flex_texte (ARTEN), abschluss_texte (ABSCHLUSS) oder fragen (fragen.json)
+--anfang tb,tc: nur Sätze, deren Schlüssel so beginnt (neue Sätze prüfen, ohne für alte Guthaben auszugeben)
 --nur w: nur eine Stimme prüfen (Flex + Fragen gibt es seit 26.10.2026 nur mit Bella)
 """
 import difflib, importlib, json, os, re, shutil, sys
@@ -57,6 +58,9 @@ if __name__ == "__main__":
     if "--grok" in sys.argv:
         for st, voice in GROK_STIMMEN.items():
             rb.STIMMEN[st] = ("grok", voice, rb.STIMMEN[st][2])
+    if "--anfang" in sys.argv:
+        anf = tuple(sys.argv[sys.argv.index("--anfang") + 1].split(","))
+        saetze = {k: t for k, t in saetze.items() if k.startswith(anf)}
     stimmen = [sys.argv[sys.argv.index("--nur") + 1]] if "--nur" in sys.argv else list(rb.STIMMEN)
     auffaellig = []
     for st in stimmen:

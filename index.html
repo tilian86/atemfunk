@@ -392,7 +392,7 @@
       <div class="dur" role="button" tabindex="0" data-prog="taeglich-7" data-min="7" aria-label="Tägliche Meditation, 7 Minuten, geführt"><div class="num">7</div><div class="lbl">Minuten</div></div>
       <div class="dur" role="button" tabindex="0" data-prog="taeglich-10" data-min="10" aria-label="Tägliche Meditation, 10 Minuten, geführt"><div class="num">10</div><div class="lbl">Minuten</div></div>
     </div>
-    <div class="runter-hinweis">Die Standard-Meditation für jeden Tag, mit Atemübungen: ankommen, Seufzer- und 4·6-Atmung (die Kugel atmet mit), Körperscan, einfach da sein, loslassen · jede Länge vollständig</div>
+    <div class="runter-hinweis">Die Standard-Meditation für jeden Tag, mit Atemübungen: ankommen, Seufzer- und 4·6-Atmung (die Kugel atmet mit), dann Zeit für dich · drei Wege im Wechsel: Körper, Stille, Gutes bemerken</div>
   </div>
 
   <div class="artgruppe" data-gruppe="sitzen" hidden>   <!-- tools/sitzen_bauen.py, ElevenLabs Bella/Eric, Version 58 (1, 3 und 7 Min seit Version 60) -->
@@ -697,7 +697,7 @@
 
   <!-- Version = Nummer aus CACHE "atemfunk-vN" in sw.js – beim Hochzählen hier mitziehen -->
   <!-- padding-bottom: Platz für die feste Navigation, sonst liegt das Ende der Startseite darunter -->
-  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 79<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
+  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 80<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
 
 </div>
 
@@ -1756,6 +1756,9 @@ const PROG_ATEM = {
   "taeglich-5":  [[0, "frei"], [54.5, "seufzer"], [81.5, "frei"], [87.5, "ruhig"], [127.5, "frei"]],
   "taeglich-7":  [[0, "frei"], [68.0, "seufzer"], [108.5, "frei"], [122.5, "ruhig"], [172.5, "frei"]],
   "taeglich-10": [[0, "frei"], [72.0, "seufzer"], [126.0, "frei"], [140.0, "ruhig"], [220.0, "frei"]],
+  /* Varianten b/c (Version 80): --variante b|c */
+  "taeglich-3b": [[0, "frei"], [31.0, "ruhig"], [61.0, "frei"]], "taeglich-5b": [[0, "frei"], [44.5, "ruhig"], [84.5, "frei"]], "taeglich-7b": [[0, "frei"], [55.0, "ruhig"], [115.0, "frei"]], "taeglich-10b": [[0, "frei"], [55.0, "ruhig"], [135.0, "frei"]],
+  "taeglich-3c": [[0, "frei"], [28.0, "ruhig"], [58.0, "frei"]], "taeglich-5c": [[0, "frei"], [35.0, "seufzer"], [62.0, "frei"], [68.0, "ruhig"], [98.0, "frei"]], "taeglich-7c": [[0, "frei"], [49.5, "seufzer"], [76.5, "frei"], [82.5, "ruhig"], [132.5, "frei"]], "taeglich-10c": [[0, "frei"], [49.5, "seufzer"], [76.5, "frei"], [82.5, "ruhig"], [142.5, "frei"]],
   /* Einfach sitzen: tools/sitzen_bauen.py – der Atem wird nur beobachtet, die Kugel gibt keinen Takt vor */
   "sitzen-1": [[0, "frei"]], "sitzen-3": [[0, "frei"]], "sitzen-5": [[0, "frei"]], "sitzen-7": [[0, "frei"]], "sitzen-10": [[0, "frei"]], "sitzen-15": [[0, "frei"]], "sitzen-20": [[0, "frei"]],
   /* Zazen: tools/zen_bauen.py – zählen und still sitzen, auch hier kein Takt */
@@ -1779,16 +1782,21 @@ const progDatei = prog => {
   const art = prog.replace(/-\d+[bc]?$/, "");
   return stimmeFuer(art) + "prog/" + prog.replace(/^(innehalten|taeglich|sitzen|runterkommen|atem|zen|gehen|notbremse|panik|gefuehl|schlafen|morgen|checkin|staerken|nebenbei|auto)-(\d+)([bc]?)$/, (_, art, n, v) => art + "/" + n + v + PROG_FASSUNG[art]) + ".mp3";
 };
-const SITZEN_VARIANTEN = ["", "b", "c"];
-const SITZEN_VAR_NAME = { "": "Atem und Körper", b: "Klang und Raum", c: "Benennen" };
+/* Täglich ebenso seit Version 80 (Florian 25.12.2026): A mit Körperreise, B mit viel Stille, C „Gutes bemerken“ (tools/taeglich_bauen.py --variante). */
+const VARIANTEN = ["", "b", "c"];
+const VAR_NAME = {
+  sitzen: { "": "Atem und Körper", b: "Klang und Raum", c: "Benennen" },
+  taeglich: { "": "Körper", b: "Stille", c: "Gutes bemerken" }
+};
 /* Reihum je Länge: jede Länge hat ihren eigenen Zähler, damit auch wer immer 10 Min sitzt, alle drei hört */
-function sitzenVariante(prog) {
-  if (!/^sitzen-(3|5|7|10|15|20)$/.test(prog)) return "";
+function progVariante(prog) {
+  if (!/^(sitzen-(3|5|7|10|15|20)|taeglich-(3|5|7|10))$/.test(prog)) return "";
   const zaehler = store.getJSON("atemfunk_sitzen_var", {});
-  const i = zaehler[prog] || 0;
-  zaehler[prog] = (i + 1) % SITZEN_VARIANTEN.length;
+  /* Täglich A kennt, wer schon meditiert hat – dort geht es mit B los; ganz neu beginnt mit A */
+  const i = zaehler[prog] ?? (prog.startsWith("taeglich") && loadStats().sessions > 0 ? 1 : 0);
+  zaehler[prog] = (i + 1) % VARIANTEN.length;
   store.setJSON("atemfunk_sitzen_var", zaehler);
-  return SITZEN_VARIANTEN[i];
+  return VARIANTEN[i];
 }
 const PROG_TITEL = { "runterkommen-5": "Runterkommen", "runterkommen-10": "Runterkommen", "notbremse-3": "Notbremse", "panik-3": "Panik", "gefuehl-5": "Gefühl spüren",
   "innehalten-3": "Innehalten", "innehalten-5": "Innehalten", "innehalten-10": "Innehalten", "innehalten-15": "Innehalten",
@@ -1977,7 +1985,8 @@ async function startSession(min, prog, flexArt, klang) {
   /* Programme sind immer geführt; sonst nur der ruhige 4-6-Rhythmus */
   const mitFrage = !!frage && !prog && !flexArt && !klang;
   const gefuehrt = !!prog || !!flexArt;
-  const atemPlan = (prog && PROG_ATEM[prog]) || null;
+  const progQuelle = prog ? prog + (voiceOn() ? progVariante(prog) : "") : "atem-" + min;   /* Atemuhr: atem-<min>; Sitzen und Täglich mit Variante (b/c), ohne Stimme bleibt es bei A */
+  const atemPlan = PROG_ATEM[progQuelle] || PROG_ATEM[prog] || null;   /* Täglich b/c haben eigene Atempläne, Sitzen in allen Varianten denselben */
   const rhythm = klang ? RHYTHMS.frei
     : atemPlan ? RHYTHMS[atemPlan[0][1]]
     : gefuehrt ? (flexArt && flexArt !== "atmung" ? RHYTHMS.frei : RHYTHMS.ruhig)   /* nur Programme und die Atemmeditation atmen 4·6 mit – sonst gibt die Kugel kein Tempo vor */
@@ -2049,9 +2058,9 @@ async function startSession(min, prog, flexArt, klang) {
   } else if (flexArt && session) {
     $("sessionNote").textContent = "Stimme ist aus – die Sitzung läuft still.";
   } else if (guided) {
-    session.progQuelle = session.prog ? session.prog + sitzenVariante(session.prog) : "atem-" + min;   /* Atemuhr: atem-<min>; für den Stimmwechsel in der Sitzung */
-    const v = session.progQuelle.match(/^sitzen-\d+([bc]?)$/);
-    if (v) $("sessionNote").textContent = "Einfach sitzen · " + SITZEN_VAR_NAME[v[1]];
+    session.progQuelle = progQuelle;   /* auch für den Stimmwechsel in der Sitzung */
+    const v = progQuelle.match(/^(sitzen|taeglich)-\d+([bc]?)$/);
+    if (v) $("sessionNote").textContent = (v[1] === "sitzen" ? "Einfach sitzen · " : "Täglich · ") + VAR_NAME[v[1]][v[2]];
     audio.src = progDatei(session.progQuelle);
     try {
       await audio.play();

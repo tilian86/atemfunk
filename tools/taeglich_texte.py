@@ -215,3 +215,97 @@ TEXTE = {
         ("sag", "f3"),
     ],
 }
+
+
+# ---------- Varianten B und C (Version 80, Florian 25.12.2026: „Ja mach“) ----------
+# „Täglich“ hatte jeden Tag denselben Wortlaut und wenig Stille. Rahmen bleibt (Ankommen → Atemübung → Mitte →
+# Schluss, damit es ein Ritual bleibt), die Mitte ist eine andere. Die App wechselt reihum A → B → C.
+#   A „Körper“: wie oben, mit Körperreise.
+#   B „Stille“: nur 4 · 6, Ausatmen zählen bis fünf, dann lange stille Strecken – angekündigt, damit niemand
+#     glaubt, der Ton sei weg.
+#   C „Gutes bemerken“: Seufzer und 4 · 6, eine angenehme Stelle im Körper, ein kleiner guter Moment, nachspüren.
+S.update({
+    # B – Stille
+    "tb1": "Setz dich so hin, dass du eine Weile nichts mehr ändern musst. Aufrecht, aber ohne Anstrengung.",
+    "tb2": "Heute wird es stiller. Ich sage wenig, und dazwischen ist viel Zeit. Wenn lange nichts kommt, ist alles in Ordnung.",
+    "tb3": "Spür das Gewicht des Körpers. Du musst dich nicht halten. Der Sitz trägt dich.",
+    "tb4": "Zuerst der Atem. Vier ein, sechs aus. Ich zähle ein paar Runden mit.",
+    "tb5": "Jetzt lass den Atem los. Er findet sein eigenes Tempo.",
+    "tb6": "Zähl still beim Ausatmen. Eins. Beim nächsten Mal zwei. Bis fünf, und dann wieder von vorn.",
+    "tb7": "Wenn du plötzlich bei acht bist oder gar nicht mehr weißt, wo du warst: Du hast es bemerkt. Fang einfach wieder bei eins an.",
+    "tb8": "Du kannst das Zählen jetzt weglassen. Bleib einfach beim Atem.",
+    "tb9": "Vielleicht ist es unruhig in dir, vielleicht ruhig. Beides darf hier sitzen.",
+    "tb10": "Wo ist deine Aufmerksamkeit gerade? Hol sie ohne Vorwurf zurück, so wie man ein Kind an die Hand nimmt.",
+    "tb11": "Gerade musst du nirgendwohin.",
+    "tb12": "Noch ein Stück Stille. Ich melde mich, wenn es Zeit ist.",
+    "tb13": "Das war die Stille für heute. Lass den Atem noch einmal tiefer werden.",
+    "tb14": "Nimm ein wenig davon mit. Es reicht, wenn du heute ein einziges Mal bewusst ausatmest.",
+    # C – Gutes bemerken
+    "tc1": "Schön, dass du dir die Zeit nimmst. Setz dich bequem hin, und lass die Hände einfach liegen.",
+    "tc3": "Lass den Atem wieder von allein gehen. Und bemerk, ob sich schon etwas verändert hat.",
+    "tc4": "Such jetzt eine Stelle im Körper, die sich gut anfühlt. Oder wenigstens neutral. Vielleicht die Hände, vielleicht die Füße.",
+    "tc5": "Bleib dort. Wie fühlt sich das an? Warm, weich, ruhig, schwer?",
+    "tc6": "Der Kopf sucht gern nach Problemen. Das kann er gut. Heute üben wir, auch das andere zu sehen.",
+    "tc7": "Denk an etwas Kleines aus den letzten Tagen, das gut war. Ein Lachen, ein Geschmack, Sonne im Gesicht.",
+    "tc8": "Geh noch einmal hinein. Was hast du gesehen? Was hast du gehört?",
+    "tc9": "Und wo im Körper spürst du das jetzt? Du musst es nicht größer machen. Bleib nur ein paar Atemzüge dabei.",
+    "tc10": "Wenn dir nichts einfällt, ist das auch in Ordnung. Dann nimm diesen Atemzug. Er ist gerade da, und er reicht.",
+    "tc11": "Gedanken kommen dazwischen, das ist normal. Geh einfach zurück zu dem, was angenehm war.",
+    "tc12": "Es muss nicht alles gut sein, damit etwas gut sein darf.",
+    "tc13": "Jetzt lass auch das Bild los. Nur sitzen, und spüren, was davon geblieben ist.",
+    "tc14": "Bleib noch eine Weile so. Ohne Aufgabe.",
+    "tc15": "Halt heute einmal kurz an, wenn etwas schön ist. Drei Sekunden reichen.",
+})
+
+
+def _takt(mit, allein):
+    return [("teil", "takt"), ("takt", mit, mit), ("sag", "b2w"), ("takt", 0, allein), ("teil", "takt_ende")]
+
+
+def _satz(k, pause, *d):
+    return [("sag", k), ("still", pause, *d)]
+
+
+def _b(minuten):
+    """B „Stille“: wenig Sätze, die langen Stillen nehmen die Zeit auf."""
+    an = [("teil", "ankommen"), ("still", 3)] + _satz("tb1", 4)
+    if minuten >= 5:
+        an += _satz("tb2", 4)
+    if minuten >= 7:
+        an += _satz("tb3", 5)
+    an += _satz("a4", 4) + _satz("tb4", 1) + _takt(2 if minuten <= 5 else 3, {3: 1, 5: 2, 7: 3, 10: 5}[minuten])
+    mitte = {
+        3: _satz("tb5", 5) + _satz("tb6", 25, D) + _satz("tb11", 15, D),
+        5: _satz("tb5", 6) + _satz("tb6", 30, D) + _satz("tb7", 35, D) + _satz("tb9", 40, D),
+        7: _satz("tb5", 8) + _satz("tb6", 35, D) + _satz("tb7", 45, D) + _satz("tb8", 40, D) + _satz("tb12", 65, D),
+        10: _satz("tb5", 10) + _satz("tb6", 40, D) + _satz("tb7", 60, D) + _satz("tb8", 45, D)
+            + _satz("tb9", 55, D) + _satz("tb10", 50, D) + _satz("tb12", 90, D),
+    }[minuten]
+    ende = [("teil", "schluss")] + _satz("tb13", 7) + (_satz("tb14", 5) if minuten >= 5 else []) + [("sag", "f3")]
+    return an + mitte + ende
+
+
+def _c(minuten):
+    """C „Gutes bemerken“: erst der Körper, dann ein kleiner guter Moment, dann nur sitzen."""
+    an = [("teil", "ankommen"), ("still", 3)] + _satz("tc1", 4)
+    if minuten >= 7:
+        an += _satz("a2", 5)
+    an += _satz("a4", 4)
+    if minuten >= 5:
+        an += _satz("b1", 1) + [("teil", "seufzer"), ("seufzer", 2, 2), ("teil", "seufzer_ende")]
+    an += _satz("b2k", 1) + _takt(2, {3: 1, 5: 1, 7: 3, 10: 4}[minuten])
+    mitte = {
+        3: _satz("tc3", 6, D) + _satz("tc7", 14, D) + _satz("tc9", 18, D) + _satz("tc12", 10, D),
+        5: _satz("tc3", 8, D) + _satz("tc7", 16, D) + _satz("tc8", 16, D) + _satz("tc10", 10, D) + _satz("tc9", 25, D) + _satz("tc12", 16, D),
+        7: _satz("tc3", 8, D) + _satz("tc4", 12, D) + _satz("tc5", 18, D) + _satz("tc7", 18, D) + _satz("tc8", 18, D)
+           + _satz("tc10", 14, D) + _satz("tc9", 28, D) + _satz("tc12", 10, D) + _satz("tc13", 35, D),
+        10: _satz("tc3", 12, D) + _satz("tc4", 14, D) + _satz("tc5", 28, D) + _satz("tc6", 10) + _satz("tc7", 20, D)
+            + _satz("tc8", 24, D) + _satz("tc10", 18, D) + _satz("tc9", 35, D) + _satz("tc11", 35, D)
+            + _satz("tc12", 14, D) + _satz("tc13", 40, D) + _satz("tc14", 60, D),
+    }[minuten]
+    ende = [("teil", "schluss")] + _satz("f1", 6) + (_satz("tc15", 5) if minuten >= 5 else []) + [("sag", "f3")]
+    return an + mitte + ende
+
+
+TEXTE_B = {m: _b(m) for m in (3, 5, 7, 10)}
+TEXTE_C = {m: _c(m) for m in (3, 5, 7, 10)}

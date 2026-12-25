@@ -9,15 +9,19 @@ Ausatmen der letzten angesagten Runde liegen und den Takt nicht verschieben.
 Stimmen: ElevenLabs v4 Bella (w) / Eric (m), seit 26.10.2026 (vorher Grok celeste/orion).
 Am Ende druckt das Skript PROG_ATEM für index.html.
 
-Aufruf: python3 tools/taeglich_bauen.py [3 5 7 10]
+Aufruf: python3 tools/taeglich_bauen.py [3 5 7 10] [--variante b|c]
+Varianten seit Version 80: A „Körper“ (ohne Angabe), B „Stille“, C „Gutes bemerken“ → 10b-5.mp3, 10c-5.mp3
 """
-import json, math, os, subprocess, sys
+import functools, json, math, os, subprocess, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 import runter_bauen
 from runter_bauen import clip, SR, AUDIO, CACHE, STIMMEN
-from taeglich_texte import S, TEXTE, ZUEGE
+from taeglich_texte import S, TEXTE, TEXTE_B, TEXTE_C, ZUEGE
+
+clip = functools.lru_cache(maxsize=None)(clip)   # jeder Satz wird beim Ausrechnen der Stillen dutzendfach gebraucht
+VARIANTE = ""   # "" = A, "b"/"c" (--variante b)
 
 # Florians Hörprobe 26.10.2026: ElevenLabs v4 Bella (w) / Eric (m), Stabilität 0.6, ohne [softly] –
 # das Tag ließ v4 zufällig flüstern. Bis dahin Grok celeste/orion.
@@ -118,14 +122,14 @@ def bauen(minuten):
             i = int(round(start * SR))
             assert i + len(a) <= len(spur), (s, minuten, start)
             spur[i:i + len(a)] += a
-        raw = f"{CACHE}/taeglich-{minuten}-{s}.f32"
+        raw = f"{CACHE}/taeglich-{minuten}{VARIANTE}-{s}.f32"
         spur.tofile(raw)
         spur *= 10 ** ((-21 - lautheit(raw)) / 20)
         mix = spur
-        raw = f"{CACHE}/taeglich-mix-{minuten}-{s}.f32"
+        raw = f"{CACHE}/taeglich-mix-{minuten}{VARIANTE}-{s}.f32"
         mix.astype(np.float32).tofile(raw)
         os.makedirs(f"{ziel}/taeglich", exist_ok=True)
-        aus = f"{ziel}/taeglich/{minuten}{FASSUNG}.mp3"
+        aus = f"{ziel}/taeglich/{minuten}{VARIANTE}{FASSUNG}.mp3"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", raw,
                         "-af", "alimiter=limit=0.79:level=false:attack=5:release=50", "-t", str(gesamt),
                         "-c:a", "libmp3lame", "-b:a", "64k", aus], check=True)
@@ -138,11 +142,15 @@ def bauen(minuten):
 
 
 if __name__ == "__main__":
+    if "--variante" in sys.argv:
+        VARIANTE = sys.argv[sys.argv.index("--variante") + 1]
+        TEXTE = {"b": TEXTE_B, "c": TEXTE_C}[VARIANTE]
+        del STIMMEN["m"]   # Eric ist seit Version 69 nicht mehr wählbar
     laengen = [int(a) for a in sys.argv[1:] if a.isdigit()] or [3, 5, 7, 10]
     plaene = {}
     for minuten in laengen:
         plan, erg, dehn, marken = bauen(minuten)
-        plaene[f"taeglich-{minuten}"] = plan
+        plaene[f"taeglich-{minuten}{VARIANTE}"] = plan
         print(f"{minuten} Min: dehnbare Stillen ×{dehn:.2f}, Marken", marken)
         for s, (aus, ende) in erg.items():
             print(f"  {os.path.relpath(aus, AUDIO + '/..')}: letzter Satz endet bei {ende:.1f} s")
