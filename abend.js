@@ -1,30 +1,32 @@
-/* Geführte Runde im Journal: führt mit Fragen durch den Tag – eine nach der anderen.
-   Die nächste Frage geht auf die letzte Antwort ein (KI über die Bridge, Max-Abo). Ohne
-   Verbindung kommen die Fragen aus der eigenen Sammlung (abendfragen.json).
+/* Die Runde im Journal (neu seit Version 81): drei kurze Schritte mit rotem Faden.
+     1. eine große Frage – sofort aus der eigenen Sammlung, ohne Warten
+     2. ein schnelles Spiel, jeden Tag eine andere Form (runde-kern.js)
+     3. eine Nachfrage der KI, die auf das Gesagte eingeht – wird im Hintergrund geladen,
+        während er spricht; ist sie nicht da, kommt eine Frage aus der Sammlung
+   War die erste Antwort sehr knapp, hakt die App vorher einmal nach (Wunsch 11.10.2026).
+   Am Ende ein „Mitnehmsel“ (annehmen, ändern, verwerfen) und freiwillig ein Wenn-dann.
 
-   Tageszeit (seit 11.10.2026): morgens (4–12 Uhr) „☀️ Morgenrunde“ – ankommen, ausrichten, kleinster
-   erster Schritt, mit Blick auf gestern Abend; mittags (12–17 Uhr) „🌤 Zwischenhalt“; abends (17–4 Uhr)
-   „🌙 Abendrunde“ wie bisher. Morgens/mittags lässt sich die Abendrunde von gestern nachholen.
-   Journal-Einträge: „morgen-<start>“, „mittag-<start>“, „abend-<start>“.
+   Tageszeit: morgens (4–12 Uhr) „☀️ Morgenrunde“, mittags (12–17 Uhr) „🌤 Zwischenhalt“, abends „🌙 Abendrunde“.
+   Journal-Einträge wie bisher: „morgen-<start>“, „mittag-<start>“, „abend-<start>“, art „text“ – seit Version 81
+   zusätzlich mit dem Feld runde { mitnehmsel, wennDann, wennDannStatus, … } (ältere Einträge haben es nicht).
 
-   Abwechslung: Die Einstiegsform wählt die App per Zufall (die letzten 10 sind gesperrt),
-   manchmal kommt mitten in der Runde ein überraschendes Format, und die Fragen der letzten
-   Abende gehen als „nicht wiederholen“ mit in den Auftrag.
-
-   Hält durch: Zustand im localStorage (atemfunk_abend), Antwort-Entwurf (atemfunk_abend_entwurf),
-   laufende KI-Anfrage per rid (atemfunk_abend_offen) – wie das Reflexions-Gespräch.
-   Gespeichert wird als EIN Journal-Eintrag „abend-<start>“, der mit jeder Antwort mitwächst.
-   Braucht aus journal.html: speichern, alleEintraege, zeigeHeute, zeigeFaeden, erkenntnisse. */
+   Hält durch: Zustand im localStorage (atemfunk_abend, v 2), Antwort-Entwurf (atemfunk_abend_entwurf),
+   laufende KI-Anfragen per rid (atemfunk_abend_offen, atemfunk_abend_offen_ende).
+   Braucht aus journal.html: speichern, alleEintraege, zeigeHeute, zeigeFrueher, zeigeFaeden, zeigeStart, erkenntnisse. */
 "use strict";
 (function () {
   const ZUSTAND = "atemfunk_abend", OFFEN_A = "atemfunk_abend_offen", ENTWURF_A = "atemfunk_abend_entwurf";
   const GEDAECHTNIS = "atemfunk_abend_gedaechtnis", AUTO_A = "atemfunk_abend_vorlesen";
   const GUELTIG = 18 * 3600e3;          /* eine Runde gilt 18 Stunden – auch nach Mitternacht */
-  const NICHT_WARTEN_AB = 20;           /* Sekunden, ab denen „Nicht warten“ erscheint */
+  const OFFEN_E = "atemfunk_abend_offen_ende";
+  const GEDULD = 5000;                  /* so lange darf die Nachfrage der KI noch brauchen, dann Sammlung */
+  const MITNEHMSEL_GEDULD = 20000;      /* dann der eigene Satz */
+  const SCHNELL = "sonnet";             /* Nachfrage und Mitnehmsel: Tempo vor Tiefe */
+  const K = window.RundeKern;
 
   const WECHSEL = 90 * 60e3;            /* ruht eine Runde so lange und die Tageszeit ist eine andere: neu anfangen */
 
-  let wartet = false, warteUhr = null, bankDaten = null;
+  let warteUhr = null, bankDaten = null, mikro = null, wahl = "", mikroKurz = null;
   let autoLesen = store.get(AUTO_A, "off") === "on";
 
   /* ---------- Tageszeit ---------- */
@@ -33,22 +35,12 @@
     return h >= 4 && h < 12 ? "morgen" : h >= 12 && h < 17 ? "mittag" : "abend";
   }
   const ZEITEN = {
-    morgen: { name: "Morgenrunde", gen: "der Morgenrunde", dat: "dieser Morgenrunde", emoji: "☀️",
-              knopf: "☀️ Gut in den Tag starten", faden: "Fokus für heute",
-              hinweis: "Zwei bis vier Fragen für den Start in den Tag – ankommen, ausrichten, ein erster Schritt. "
-                + "Etwa 3–5 Minuten, per Text oder Diktat." },
-    mittag: { name: "Zwischenhalt", gen: "des Zwischenhalts", dat: "diesem Zwischenhalt", emoji: "🌤",
-              knopf: "🌤 Kurzer Zwischenhalt", faden: "Für den Nachmittag",
-              hinweis: "Zwei, drei Fragen mitten am Tag – wo du stehst und was der Nachmittag braucht. "
-                + "Etwa 2–4 Minuten, per Text oder Diktat." },
-    abend:  { name: "Abendrunde", gen: "der Abendrunde", dat: "dieser Abendrunde", emoji: "🌙",
-              knopf: "🌙 Durch den Tag führen", faden: "Faden für morgen",
-              hinweis: "Drei bis fünf Fragen zu deinem Tag, eine nach der anderen – jeden Abend anders, etwa 5–10 Minuten. "
-                + "Antworten per Text oder Diktat." },
+    morgen: { name: "Morgenrunde", emoji: "☀️", dat: "dieser Morgenrunde", wd: "heute" },
+    mittag: { name: "Zwischenhalt", emoji: "🌤", dat: "diesem Zwischenhalt", wd: "heute" },
+    abend:  { name: "Abendrunde", emoji: "🌙", dat: "dieser Abendrunde", wd: "morgen" },
   };
   const zeitVon = z => (z && ZEITEN[z.zeit]) ? z.zeit : "abend";       /* Runden vor Version 50 waren alle abends */
   const zeitInfo = z => ZEITEN[zeitVon(z)];
-  const fadenName = z => z.nachgeholt ? "Faden für heute" : zeitInfo(z).faden;
   const eintragId = z => zeitVon(z) + "-" + z.start;
   const RUNDE_ID = /^(abend|morgen|mittag)-/;
   const gestern = () => abendTag(Date.now() - 864e5);
@@ -57,7 +49,7 @@
   /* ---------- Zustand ---------- */
   function lade() {
     const z = store.getJSON(ZUSTAND, null);
-    if (!(z && z.v === 1 && Array.isArray(z.runden) && Date.now() - z.start < GUELTIG)) return null;
+    if (!(z && z.v === 2 && Array.isArray(z.runden) && Date.now() - z.start < GUELTIG)) return null;
     /* Eine fertige Runde vom Vorabend nicht weiter anzeigen – sonst blockierte eine Runde,
        die nach Mitternacht endete, am nächsten Abend den Start (bis zu 18 Stunden lang). */
     if (z.phase === "ende" && abendTag(z.start) !== abendTag()) return null;
@@ -68,7 +60,7 @@
   const sichere = z => { z.aktiv = Date.now(); try { localStorage.setItem(ZUSTAND, JSON.stringify(z)); } catch {} };
   function gedaechtnis() {
     const g = store.getJSON(GEDAECHTNIS, {});
-    for (const k of ["einstiege", "ueberraschungen", "fragen", "arten", "bank", "anker"]) if (!Array.isArray(g[k])) g[k] = [];
+    for (const k of ["fragen", "arten", "bank", "anker", "spiele"]) if (!Array.isArray(g[k])) g[k] = [];
     if (!g.letzteJe || typeof g.letzteJe !== "object") g.letzteJe = { abend: g.letzte || "" };
     return g;
   }
@@ -90,19 +82,16 @@
      Woche. An manchen Abenden knüpft eine Frage gezielt daran an: prüfen, schärfen oder widerlegen.
      Gelesen wird aus dem Journal-Eintrag selbst – dadurch auf allen Geräten gleich, ohne eigenen Sync. */
   const SPIEGEL_RE = /^(🪞\s*)?(Wochenspiegel|Wochenrückblick)\b/;
-  let spiegelCache = null;
   async function letzterSpiegel() {
     try {
       const e = (await alleEintraege())
         .filter(x => SPIEGEL_RE.test(x.text || "") && Date.now() - x.zeit < 9 * 864e5)
         .sort((a, b) => b.zeit - a.zeit)[0];
-      if (!e) return (spiegelCache = null);
-      const sauber = t => t.replace(/\*\*/g, "").replace(/^[„"]|[“"]$/g, "").trim();
-      const vermutungen = [...e.text.matchAll(/^[\s>*_-]*Vermutung[*_]*\s*\d*[*_]*\s*:\s*(.+)$/gim)]
-        .map(m => sauber(m[1])).filter(t => t.length > 15).slice(0, 3);
-      const frage = sauber((e.text.match(/^[\s>*_-]*Frage für die (?:nächste )?Woche[*_]*\s*:\s*(.+)$/im) || [])[1] || "");
-      return (spiegelCache = { datum: e.datum, vermutungen, frage });
-    } catch { return (spiegelCache = null); }
+      if (!e) return null;
+      /* Was er als „Quatsch“ abgetan hat, wird nicht weiterverfolgt */
+      const vermutungen = K.vermutungen(e.text).filter((v, i) => (e.urteile || {})[i] !== "quatsch");
+      return { datum: e.datum, vermutungen, frage: K.wochenFrage(e.text) };
+    } catch { return null; }
   }
 
   /* ---------- Fragensammlung ---------- */
@@ -160,62 +149,41 @@
      höchstens zweimal hintereinander an derselben Stelle (Florians Wunsch 11.10.2026). */
   const KNAPP_WOERTER = 5;
   const knapp = r => !!r && r.status === "beantwortet" && r.a.trim().split(/\s+/).length <= KNAPP_WOERTER;
-  function nachhakenFaellig(z) {
-    if (!knapp(z.runden[z.runden.length - 1])) return false;
-    let schon = 0;
-    for (let i = z.runden.length - 1; i >= 0 && z.runden[i].nachhaken; i--) schon++;
-    return schon < 2;
-  }
   const antwortZitat = r => String((r && r.a) || "").replace(/[„“"»«]/g, "").replace(/[\s.!?…,;:]+$/, "").trim();
 
   /* Nachgeholte Abendrunde ohne KI: Abendfragen sprechen von „heute“ – gemeint ist jetzt gestern */
   const aufGestern = t => t.replace(/\bheute\b/g, "gestern").replace(/\bHeute\b/g, "Gestern")
     .replace(/\bheutigen\b/g, "gestrigen").replace(/\bmorgen\b/g, "heute");
-  async function bankFrage(z) {
-    const f = await bankFrageRoh(z);
-    if (z.nachgeholt && f.frage) f.frage = aufGestern(f.frage);
+  /* art: "frage" (Einstieg), "haken", "nach" (Ersatz für die Nachfrage der KI) */
+  async function bankFrage(z, art) {
+    const f = await bankFrageRoh(z, art);
+    if (z.nachgeholt) f.frage = aufGestern(f.frage);
     return f;
   }
-  async function bankFrageRoh(z) {
+  async function bankFrageRoh(z, art) {
     const b = await bank();
-    const n = z.runden.length + 1;
     const zeit = zeitVon(z);
-    if (!b) return { frage: NOTFRAGEN[zeit][n === 1 ? 0 : n >= z.plan ? 2 : 1], spiegel: "", art: "", quelle: "bank" };
+    if (!b) return { frage: NOTFRAGEN[zeit][art === "frage" ? 0 : art === "haken" ? 1 : 2], art: "" };
     const fragen = b.fragen.filter(f => fragtZu(f, zeit));
-    const letzte = z.runden[z.runden.length - 1];
-    if (z.hakNach) {
-      const pool = fragen.filter(f => f.kat === "nachhaken" && !z.runden.some(r => r.bankId === f.id));
-      if (pool.length) {
-        const f = zufall(pool);
-        return { frage: f.text.replace(/\{antwort\}/g, antwortZitat(letzte)), spiegel: "", art: KAT_NAME.nachhaken,
-                 kat: f.kat, quelle: "bank", bankId: f.id };
-      }
-    }
-    if (z.anker && z.anker.runde === n && z.anker.art === "frage" && !z.runden.some(r => r.frage === z.anker.text))
-      return { frage: z.anker.text, spiegel: "", art: "Frage der Woche", quelle: "bank" };
+    const letzte = [...z.runden].reverse().find(r => r.status === "beantwortet" && !r.wahl);
     let kats, wort = "";
-    if (n === 1) kats = ["einstieg"];
-    else if (n >= z.plan) kats = ["abschluss"];
-    else if (z.ueberraschung && z.ueberraschung.runde === n) kats = ["spiel"];
-    else if (letzte && letzte.status === "beantwortet" && letzte.a.split(/\s+/).length >= 8 && Math.random() < 0.5) {
+    if (art === "frage") kats = ["einstieg"];
+    else if (art === "haken" && letzte) kats = ["nachhaken"];
+    else if (letzte && letzte.a.split(/\s+/).length >= 8) {
       wort = stichwort(letzte.a);
       kats = wort && Math.random() < 0.4 ? ["folgenWort"] : ["folgen"];
-    } else if (zeit === "abend" && Math.random() < 0.08) kats = ["dank"];
-    else {
-      /* Mitte: abends die festen Kategorien, morgens/mittags alle eigenen außer Einstieg/Abschluss/Spiel */
-      const mitte = zeit === "abend" ? MITTE : [...new Set(fragen.filter(f => f.zeit === zeit
-        && !["einstieg", "abschluss", "spiel"].includes(f.kat)).map(f => f.kat))];
-      kats = [zufall(mitte.filter(k => !letzte || k !== letzte.kat).concat(mitte.length === 1 ? mitte : []))];
-    }
+    } else kats = ["abschluss"];
     const g = gedaechtnis();
-    const hier = new Set([...z.runden.map(r => r.bankId), z.aktuell && z.aktuell.bankId].filter(Boolean));
+    const hier = new Set([...z.runden.map(r => r.bankId), z.aktuell && z.aktuell.bankId, ...z.abgelehnt].filter(Boolean));
     const passt = f => kats.includes(f.kat) && !hier.has(f.id);
     let pool = fragen.filter(f => passt(f) && !g.bank.includes(f.id));
     if (!pool.length) pool = fragen.filter(passt);
-    if (!pool.length) pool = fragen.filter(f => f.kat === "folgen" && !hier.has(f.id));
+    if (!pool.length) pool = fragen.filter(f => !hier.has(f.id) && f.kat === "abschluss");
+    if (!pool.length) return { frage: NOTFRAGEN[zeit][2], art: "" };
     const f = zufall(pool);
-    return { frage: f.text.replace(/\{wort\}/g, wort), spiegel: "", art: KAT_NAME[f.kat] || "", kat: f.kat,
-             quelle: "bank", bankId: f.id };
+    const zitat = antwortZitat(letzte);
+    return { frage: f.text.replace(/\{wort\}/g, () => wort).replace(/\{antwort\}/g, () => K.kurzZitat(zitat)),
+             art: KAT_NAME[f.kat] || "", kat: f.kat, bankId: f.id };
   }
 
   /* ---------- Auftrag an die KI ---------- */
@@ -344,27 +312,16 @@ So nicht → eher so (nur der Ton – die Beispiele nicht übernehmen):
 
   const SYSTEM_FRAGE = { abend: SYSTEM_ABEND, morgen: SYSTEM_MORGEN, mittag: SYSTEM_MITTAG };
 
-  const ZUSAMMEN_REGELN = `Schreib eine kurze, nüchterne Zusammenfassung für sein Journal:
-– 2 bis 4 Sätze, per Du, wie eine knappe Notiz.
-– Übernimm seine eigenen Formulierungen, gern als kurze Zitate in „…“. Nichts hinzudichten, was er nicht gesagt hat.
-– Keine Deutung, kein Rat, kein Lob, kein Pathos, keine Moral am Ende.
-– Was er übersprungen hat, lässt du weg.
+  const SYSTEM_ENDE = `{{NAME}} hat gerade eine kurze Journal-Runde gemacht. Du lieferst ihm etwas zum Mitnehmen.
 
-Beginne mit der Zeile
-ZUSAMMENFASSUNG: <die 2–4 Sätze>`;
-  /* morgens/mittags zusätzlich eine FOKUS-Zeile: das, was er heute bzw. am Nachmittag im Blick behalten will */
-  const FOKUS_ZEILE = wofuer => `
-Danach die Zeile
-FOKUS: <ein kurzer Satz, möglichst in seinen eigenen Worten: worauf er ${wofuer} achten oder womit er anfangen will –
-nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`;
-  const SYSTEM_ENDE = {
-    abend: "Du hast {{NAME}} heute Abend mit ein paar Fragen durch seinen Tag geführt. Die Runde ist vorbei.\n"
-      + ZUSAMMEN_REGELN + META_AUFTRAG,
-    morgen: "Du hast {{NAME}} heute Morgen mit ein paar Fragen in seinen Tag begleitet. Die Runde ist vorbei.\n"
-      + ZUSAMMEN_REGELN + FOKUS_ZEILE("heute") + META_AUFTRAG,
-    mittag: "Du hast mit {{NAME}} mitten am Tag einen kurzen Zwischenhalt gemacht. Die Runde ist vorbei.\n"
-      + ZUSAMMEN_REGELN + FOKUS_ZEILE("am Nachmittag") + META_AUFTRAG,
-  };
+MITNEHMSEL: genau EIN Satz, höchstens 18 Wörter, der den Kern dieser Runde trifft. Am besten wörtlich einer seiner
+Sätze oder Halbsätze; sonst eng an seinen Worten, in der Ich-Form. Kein Rat, keine Moral, kein Kalenderspruch,
+kein Lob, keine Deutung, die er nicht selbst angelegt hat. Gern trocken oder mit Witz, wenn er so klang.
+ZUSAMMENFASSUNG: ein bis zwei Sätze per Du, nüchtern, mit seinen Formulierungen. Nichts hinzudichten.
+
+Beginne mit genau diesen zwei Zeilen:
+MITNEHMSEL: <der Satz>
+ZUSAMMENFASSUNG: <ein bis zwei Sätze>` + META_AUFTRAG;
 
   function wannText() {
     const d = new Date();
@@ -379,22 +336,20 @@ nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`
     const text = alle.filter(e => zumTag(e, datum) && String(e.id) !== ohneId)
       .sort((a, b) => a.zeit - b.zeit)
       .map(e => uhrzeit(e.zeit) + " — " + (e.art === "bild" ? "[Foto] " : e.art === "audio" ? "[Sprachnotiz] " : "")
-        + (e.text || "")).join("\n");
+        + K.fadenKlar(e.text)).join("\n");
     return text.length > 5000 ? "…" + text.slice(-5000) : text;
   }
   /* Runden zählen zu ihrem Datum (eine nachgeholte Abendrunde zu gestern); sonst auch Notizen bis 4 Uhr früh */
   const zumTag = (e, datum) => RUNDE_ID.test(String(e.id)) ? e.datum === datum
     : (e.datum === datum || (e.zeit && abendTag(e.zeit) === datum));
-  /* Morgens: Was von gestern noch zählt – die Abendrunde (Kurz gesagt + Faden), sonst das Ende des Vortags */
+  /* Morgens: Was von gestern noch zählt – die Abendrunde (Kurz gesagt, Mitnehmsel, Wenn-dann), sonst das Ende des Vortags */
   async function gesternText() {
     const tag = gestern();
     const alle = (await alleEintraege()).filter(e => zumTag(e, tag));
     const runde = alle.filter(e => String(e.id).startsWith("abend-")).sort((a, b) => b.zeit - a.zeit)[0];
     if (runde) {
-      const zeile = k => ((runde.text || "").match(new RegExp("^" + k + ":\\s*(.+)$", "m")) || [])[1] || "";
-      const kurz = zeile("Kurz gesagt"), faden = zeile("Faden für (?:morgen|heute)");
-      if (kurz || faden) return { abendrunde: true, text: [kurz && "Kurz gesagt: " + kurz,
-        faden && "Faden für heute (hat er gestern Abend selbst so stehen lassen): " + faden].filter(Boolean).join("\n") };
+      const text = K.gesternAusRunde(runde.text);
+      if (text) return { abendrunde: true, text };
     }
     const rest = alle.filter(e => !RUNDE_ID.test(String(e.id))).sort((a, b) => a.zeit - b.zeit)
       .map(e => uhrzeit(e.zeit) + " — " + (e.text || "")).join("\n");
@@ -405,74 +360,29 @@ nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`
       + "{{NAME}}: " + (r.status === "übersprungen" ? "(hat diese Frage übersprungen)" : r.a)).join("\n\n");
   }
 
-  async function auftrag(z, zweck) {
-    const n = z.runden.length + 1;
+  /* Der Auftrag für die eine Nachfrage */
+  async function auftrag(z) {
     const g = gedaechtnis();
     const zeit = zeitVon(z), info = zeitInfo(z);
     const notizen = await tagesNotizen(z.datum, eintragId(z));
     const teile = [kontextBlock(erkenntnisse().slice(0, 5)) + "Jetzt ist " + wannText() + "."];
-    const stunde = new Date().getHours();
     if (z.nachgeholt)
       teile.push(`Wichtig: Es ist nicht Abend. {{NAME}} holt die Abendrunde von gestern (${wochentag(z.datum)}) nach. `
-        + "Frag nach gestern, nicht nach heute – und rechne damit, dass manches schon verblasst ist: frag lieber nach "
-        + "dem, was noch präsent ist, als nach Details.");
-    else if (zeit === "abend" && (stunde >= 23 || stunde < 4))
-      teile.push("Es ist schon spät – lieber leicht und kurz als schwer und lang.");
+        + "Frag nach gestern, nicht nach heute.");
     if (zeit === "morgen") {
       const gs = await gesternText();
       if (gs.text) teile.push((gs.abendrunde ? "Aus seiner Abendrunde gestern:\n" : "Was gestern im Journal stand (Ende):\n")
-        + gs.text + "\nDu kannst an gestern anknüpfen, wenn es passt – musst aber nicht. Der Morgen gehört heute.");
+        + gs.text + "\nDu kannst an gestern anknüpfen, wenn es passt – musst aber nicht.");
     }
-    teile.push(notizen ? (z.nachgeholt ? "Was gestern im Journal steht:\n" : "Was heute schon im Journal steht:\n") + notizen
-      : z.nachgeholt ? "Von gestern steht nichts im Journal – du weißt nur, was er dir in dieser Runde erzählt."
-      : zeit === "morgen" ? "Heute steht noch nichts im Journal."
-      : "Heute steht noch nichts im Journal – du weißt vom Tag nur, was er dir in dieser Runde erzählt.");
-    const frueher = g.fragen.filter(f => !z.runden.some(r => r.frage === f) && f !== (z.aktuell || {}).frage).slice(0, 25);
-    if (frueher.length) teile.push("Fragen aus früheren Runden – nicht wiederholen, auch nicht leicht umformuliert:\n"
-      + frueher.map(f => "- " + f).join("\n"));
-    if (g.arten.length) teile.push("Werkzeuge der letzten Runden (heute eher andere): " + g.arten.slice(0, 10).join(", "));
-    if (z.runden.length) teile.push("Bisher in " + info.dat + ":\n" + verlaufText(z));
-
-    const a = [];
-    if (n === 1) {
-      a.push(zweck === "andere"
-        ? "Er möchte einen anderen Einstieg. Nimm eine ganz andere, ungewöhnliche Form als die abgelehnte."
-        : `Das ist die erste Frage ${info.gen} – der Einstieg. Form heute: ${z.einstieg.text}. Mach daraus eine `
-          + "eigene, frische Frage (nicht wörtlich übernehmen). Verankere sie in etwas, das "
-          + (z.nachgeholt ? "gestern" : "heute") + " im Journal steht, falls dort etwas steht.");
-      a.push("SPIEGEL beim Einstieg leer lassen.");
-    } else if (z.hakNach) {
-      const schon = !!z.runden[z.runden.length - 1].nachhaken;
-      a.push(`Seine letzte Antwort war sehr knapp: „${antwortZitat(z.runden[z.runden.length - 1])}“. Wechsle NICHT das `
-        + "Thema – frag genau dort eine Ebene tiefer, konkret und behutsam, gern mit seinem eigenen Wort (was genau, wo, "
-        + "seit wann, was war kurz davor, woran merkt er es). Kein „Erzähl mehr“, keine Deutung. ART dann: Nachhaken.");
-      if (schon) a.push("Du hast hier schon einmal nachgehakt und es kam wieder wenig. Letzter Versuch an dieser Stelle: "
-        + "mach die Frage noch leichter zu beantworten (ein Ort, eine Uhrzeit, ein Bild, eine Zahl).");
-    } else if (n >= z.plan) {
-      a.push(`Das ist die letzte Frage ${info.gen} (Frage ${n} von ${z.plan}). Geh zuerst auf seine letzte Antwort ein. `
-        + (zeit === "morgen" ? "Die Frage darf den Start bündeln – das Eine für heute oder ein kleinster erster Schritt – "
-            + "ohne To-do-Liste, ohne Vorsatz-Zwang."
-          : zeit === "mittag" ? "Die Frage darf den Nachmittag ausrichten – leicht, ohne Druck, ohne Leistungs-Check."
-          : z.nachgeholt ? "Die Frage darf den gestrigen Tag rund machen oder behutsam auf heute schauen – ohne Kitsch."
-          : "Die Frage darf den Abend rund machen oder behutsam auf morgen schauen – ohne Kitsch, ohne Vorsatz-Zwang."));
-    } else {
-      a.push(`Das ist Frage ${n} von etwa ${z.plan}. Geh auf seine letzte Antwort ein.`);
-    }
-    if (z.ueberraschung && z.ueberraschung.runde === n && zweck !== "andere" && !z.hakNach)
-      a.push(`Für diese Frage ein überraschendes Format: ${z.ueberraschung.text}. Es soll trotzdem an seine `
-        + "letzte Antwort oder an den Tag anknüpfen und Tiefe haben.");
-    if (z.anker && z.anker.runde === n && zweck !== "andere" && !z.hakNach)
-      a.push(z.anker.art === "frage"
-        ? `In dieser Frage knüpfst du an seine „Frage für die Woche“ aus dem letzten Wochenspiegel an: „${z.anker.text.replace(/[.\s]+$/, "")}“. `
-          + "Nicht wörtlich wiederholen – dock sie an etwas Konkretes von heute an. ART dann: Frage der Woche."
-        : `In dieser Frage knüpfst du an eine Vermutung aus seinem letzten Wochenspiegel an: „${z.anker.text.replace(/[.\s]+$/, "")}“. `
-          + "Ziel: sie an einer konkreten Situation von heute prüfen, schärfen oder widerlegen – ergebnisoffen. "
-          + "Nenn die Vermutung nicht und frag nicht suggestiv; frag nach dem, was heute tatsächlich war und woran "
-          + "man es hätte sehen können. Passt sie überhaupt nicht zum heute Erzählten, frag normal weiter. "
-          + "ART dann: Wochenspiegel prüfen.");
-    if (zweck === "andere" && z.abgelehnt.length)
-      a.push("Diese Frage wollte er gerade nicht beantworten – stell eine ganz andere, mit anderem Werkzeug und "
-        + "anderem Blickwinkel:\n" + z.abgelehnt.map(f => "- " + f).join("\n"));
+    if (notizen) teile.push((z.nachgeholt ? "Was gestern im Journal steht:\n" : "Was heute schon im Journal steht:\n") + notizen);
+    const frueher = g.fragen.filter(f => !z.runden.some(r => r.frage === f)).slice(0, 20);
+    if (frueher.length) teile.push("Fragen aus früheren Runden – nicht wiederholen:\n" + frueher.map(f => "- " + f).join("\n"));
+    if (g.arten.length) teile.push("Werkzeuge der letzten Runden (heute eher andere): " + g.arten.slice(0, 8).join(", "));
+    teile.push("Bisher in " + info.dat + ":\n" + verlaufText(z));
+    const a = ["Das ist die EINE Nachfrage am Ende einer kurzen Runde. Geh auf das Gesagte ein: dort, wo am meisten drinsteckt. "
+      + "Sie soll ihm etwas zeigen oder öffnen, das er noch nicht gesagt hat. Er hat ADHS: kurz, konkret, gern mit Witz."];
+    if (z.anker) a.push(`Wenn es zum Erzählten passt, prüf dabei beiläufig diese Vermutung bzw. Frage aus dem letzten `
+      + `Wochenspiegel, ohne sie zu nennen: „${z.anker.replace(/[.\s]+$/, "")}“. Passt sie nicht, lass sie weg.`);
     teile.push("AUFTRAG:\n" + a.join("\n"));
     return teile.join("\n\n");
   }
@@ -492,224 +402,266 @@ nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`
   }
 
   /* ---------- Ablauf ---------- */
-  function planen(b, sp, zeit) {
-    const g = gedaechtnis();
-    const r = Math.random();
-    /* morgens 2–4, mittags 2–3, abends 3–5 Fragen (spät nachts 3) */
-    let plan = zeit === "morgen" ? (r < 0.3 ? 2 : r < 0.8 ? 3 : 4)
-             : zeit === "mittag" ? (r < 0.5 ? 2 : 3)
-             : (r < 0.25 ? 3 : r < 0.7 ? 4 : 5);
-    const stunde = new Date().getHours();
-    if (zeit === "abend" && (stunde >= 23 || stunde < 4)) plan = 3;
-    const alleFormen = ((b && b.einstiegsformen) || []).filter(f => (f.zeit || "abend") === zeit);
-    const formen = alleFormen.length ? alleFormen : [{ id: "moment", text: zeit === "abend"
-      ? "ein einziger konkreter Moment des Tages" : "wie er gerade in diesem Moment da ist – Kopf, Körper, Stimmung" }];
-    const frei = formen.filter(f => !g.einstiege.includes(f.id));
-    const einstieg = zufall(frei.length ? frei : formen);
-    let ueberraschung = null;
-    const ueb = (b && b.ueberraschungen) || [];
-    /* Überraschungsformat abends oft, morgens selten, mittags nie – und nie als letzte Frage einer kurzen Runde */
-    const chance = zeit === "abend" ? (plan >= 4 ? 0.55 : 0.3) : zeit === "morgen" && plan >= 3 ? 0.25 : 0;
-    if (ueb.length && Math.random() < chance) {
-      const freiU = ueb.filter(u => !g.ueberraschungen.slice(0, 3).includes(u));
-      ueberraschung = { runde: 2 + Math.floor(Math.random() * Math.max(1, plan - 2)), text: zufall(freiU.length ? freiU : ueb) };
-    }
-    /* Anker: an etwa jedem zweiten Abend greift eine Frage den letzten Wochenspiegel auf */
-    let anker = null;
-    const kand = sp ? [...sp.vermutungen.map(text => ({ art: "vermutung", text })),
-                       ...(sp.frage ? [{ art: "frage", text: sp.frage }] : [])] : [];
-    if (kand.length && Math.random() < (zeit === "abend" ? 0.5 : 0.3)) {
-      const frisch = kand.filter(k => !g.anker.slice(0, 2).includes(k.text));
-      const k = zufall(frisch.length ? frisch : kand);
-      const moeglich = [];
-      for (let i = 2; i <= plan; i++) if (!ueberraschung || ueberraschung.runde !== i) moeglich.push(i);
-      if (moeglich.length) anker = { ...k, runde: zufall(moeglich), datum: sp.datum };
-    }
-    return { plan, einstieg, ueberraschung, anker };
-  }
+  const imGang = () => !!(mikro && mikro.aktiv());
 
   /* opt.nachholen: morgens/mittags die Abendrunde von gestern nachholen (datiert auf gestern) */
   async function starten(opt) {
-    if (wartet) return;
     if (autoLesen) vorleseFreigabe();
     const nachgeholt = !!(opt && opt.nachholen);
     const zeit = nachgeholt ? "abend" : tageszeit();
-    const b = await bank();
-    const { plan, einstieg, ueberraschung, anker } = planen(b, await letzterSpiegel(), zeit);
-    const z = { v: 1, start: Date.now(), zeit, datum: nachgeholt ? gestern() : abendTag(), nachgeholt, plan, einstieg,
-                ueberraschung, anker, runden: [], aktuell: null, abgelehnt: [], phase: "warte", wartetAuf: "frage",
-                zweck: "neu", zusammenfassung: "", faden: "" };
-    sichere(z);
-    merke("einstiege", einstieg.id, 10);
-    if (ueberraschung) merke("ueberraschungen", ueberraschung.text, 6);
-    if (anker) merke("anker", anker.text, 4);
-    localStorage.removeItem(ENTWURF_A);
-    $("abendAntwort").value = "";
-    await frageHolen(z, "neu");
-  }
-
-  /* Nächste (oder andere) Frage holen: KI, sonst Sammlung */
-  async function frageHolen(z, zweck) {
-    z.phase = "warte"; z.wartetAuf = "frage"; z.zweck = zweck;
-    z.hakNach = zweck !== "andere" && nachhakenFaellig(z);
-    sichere(z); zeichne(z);
-    if (!kiBasis() || z.offline) return frageSetzen(z, await bankFrage(z), z.offline ? "" : "nicht verbunden");
-    wartet = true;
-    const info = { art: "abend", zweck, runde: z.start, n: z.runden.length + 1 };
-    const r = await frageKIgemerkt(OFFEN_A, info, SYSTEM_FRAGE[zeitVon(z)], await auftrag(z, zweck));
-    wartet = false;
-    await nimm(r, info);
-  }
-
-  async function nimm(r, info) {
-    if (!r || r.ueberholt) return;
-    const z = lade();
-    if (!z || z.start !== info.runde) return;
-    if (info.zweck === "ende") return endeUebernehmen(z, r);
-    if (z.phase !== "warte" || z.runden.length + 1 !== info.n) return;   /* schon anders weitergegangen */
-    if (r.fehler) {
-      /* Bridge weg: für den Rest der Runde gleich aus der Sammlung, statt jedes Mal zu warten */
-      if (r.abgerissen || /erreichbar|offline|verbunden/i.test(r.fehler)) z.offline = true;
-      return frageSetzen(z, await bankFrage(z), r.fehler);
+    const datum = nachgeholt ? gestern() : abendTag();
+    const g = gedaechtnis();
+    const nr = g.letzteJe[zeit] === datum ? 1 : 0;
+    const z = { v: 2, start: Date.now(), zeit, datum, nachgeholt, form: K.tagesForm(datum, zeit, nr),
+                schritte: ["frage", "spiel", "nach"], i: 0, runden: [], aktuell: null, abgelehnt: [], phase: "frage",
+                ki: null, anker: "", zusammenfassung: "", mitnehmsel: "", mitnehmselVon: "", vorschlag: null, wennDann: "" };
+    localStorage.removeItem(ENTWURF_A); localStorage.removeItem(OFFEN_A); localStorage.removeItem(OFFEN_E);
+    $("abendAntwort").value = ""; wahl = "";
+    setze(z, await bankFrage(z, "frage"), "frage");
+    /* Anker: an etwa jeder dritten Runde greift die Nachfrage den letzten Wochenspiegel auf */
+    const sp = await letzterSpiegel();
+    const kand = sp ? [...sp.vermutungen, ...(sp.frage ? [sp.frage] : [])].filter(k => !g.anker.slice(0, 2).includes(k)) : [];
+    const jetzt = lade();
+    if (jetzt && jetzt.start === z.start && kand.length && Math.random() < 0.35) {
+      jetzt.anker = zufall(kand); sichere(jetzt); merke("anker", jetzt.anker, 4);
     }
-    const f = leseFrage(r.text);
-    if (!f.frage || f.frage.length < 8) return frageSetzen(z, await bankFrage(z), "Die Antwort war leer.");
-    frageSetzen(z, { ...f, quelle: "ki" }, "");
   }
 
-  function frageSetzen(z, f, grund) {
-    if (z.runden.length === 0) f.spiegel = "";
-    if (z.hakNach) f.nachhaken = true;
-    z.aktuell = f; z.phase = "frage";
+  /* Eine Frage auf den Schirm stellen */
+  function setze(z, f, typ) {
+    z.aktuell = { ...f, typ }; z.phase = "frage";
     sichere(z);
     merke("fragen", f.frage, 40);
     if (f.art) merke("arten", f.art, 15);
     if (f.bankId) merke("bank", f.bankId, 30);
+    if (f.vorlage) merke("spiele", f.vorlage, 30);
     zeichne(z);
-    $("abendHinweis").textContent = grund
-      ? (grund === "nicht verbunden" ? "Ohne Verbindung – die Frage kommt aus der eigenen Sammlung."
-         : "Frage aus der eigenen Sammlung – " + grund.replace(/\s*[–-]\s*(bitte )?(nochmal|neu).*$/i, "").replace(/\.$/, "") + ".")
-      : "";
     if (autoLesen) vorlesenStarten(frageVorlese(z), $("abendLesen"));
   }
   const frageVorlese = z => z.aktuell ? ((z.aktuell.spiegel ? z.aktuell.spiegel + " " : "") + z.aktuell.frage) : "";
 
+  const spielHolen = z => {
+    const erste = z.runden.find(r => r.status === "beantwortet");
+    const f = K.spielFrage(z.form, zeitVon(z), erste && erste.a, gedaechtnis().spiele);
+    if (z.nachgeholt) f.frage = aufGestern(f.frage);
+    return f;
+  };
+
+  async function naechster(z) {
+    const art = z.schritte[z.i];
+    if (!art) return abschliessen(z);
+    z.abgelehnt = [];
+    if (art === "spiel") return setze(z, spielHolen(z), "spiel");
+    if (art === "haken") return setze(z, await bankFrage(z, "haken"), "haken");
+    /* Nachfrage: von der KI, wenn sie da ist */
+    if (z.ki && z.ki.f) return setze(z, z.ki.f, "nach");
+    if (!kiBasis() || !z.ki || z.ki.fehler) { localStorage.removeItem(OFFEN_A); return setze(z, await bankFrage(z, "nach"), "nach"); }
+    z.phase = "warte"; z.aktuell = null;
+    sichere(z); zeichne(z);
+    geduld(z.start);
+  }
+  function geduld(start) {
+    clearTimeout(warteUhr);
+    warteUhr = setTimeout(() => ausSammlung(start), GEDULD);
+  }
+  async function ausSammlung(start) {
+    const z = lade();
+    if (!z || z.start !== start || z.phase !== "warte") return;
+    clearTimeout(warteUhr);
+    localStorage.removeItem(OFFEN_A);          /* kommt sie noch, wird sie nicht mehr gebraucht */
+    setze(z, await bankFrage(z, "nach"), "nach");
+  }
+
+  /* Die Nachfrage schon laden, während er beim Spiel ist */
+  async function vorladen(z) {
+    if (!kiBasis() || z.ki || !navigator.onLine) return;
+    z.ki = { seit: Date.now() }; sichere(z);
+    const info = { art: "abend", zweck: "nach", runde: z.start };
+    const r = await frageKIgemerkt(OFFEN_A, info, SYSTEM_FRAGE[zeitVon(z)], await auftrag(z), SCHNELL);
+    kiDa(r, info);
+  }
+  async function kiDa(r, info) {
+    if (!r || r.ueberholt) return;
+    const z = lade();
+    if (!z || z.start !== info.runde || z.phase === "ende" || (z.aktuell && z.aktuell.typ === "nach")) return;
+    const f = r.fehler ? null : leseFrage(r.text);
+    z.ki = f && f.frage && f.frage.length >= 8 ? { f } : { fehler: true };
+    sichere(z);
+    if (z.phase !== "warte") return;
+    clearTimeout(warteUhr);
+    setze(z, z.ki.f || await bankFrage(z, "nach"), "nach");
+  }
+
+  /* Antwort im Feld bzw. Auswahl zusammensetzen */
+  function antwortJetzt() {
+    const t = $("abendAntwort").value.trim();
+    return [wahl, t].filter(Boolean).join(" – ");
+  }
+  function uebernehmen(z, status) {
+    const a = status === "beantwortet" ? antwortJetzt() : "";
+    const { frage, typ, bankId, kat, art } = z.aktuell;
+    z.runden.push({ frage, typ, bankId, kat, art, a, status, wahl: status === "beantwortet" && !!wahl });
+    z.aktuell = null; z.i++; z.zuletzt = status === "beantwortet";
+    wahl = ""; $("abendAntwort").value = ""; localStorage.removeItem(ENTWURF_A);
+  }
+
   async function weiter(status) {
     const z = lade();
-    if (!z || z.phase !== "frage" || !z.aktuell || wartet) return;
-    const a = $("abendAntwort").value.trim();
-    if (status === "beantwortet" && a.length < 2) {
-      $("abendHinweis").textContent = "Erst antworten – oder „Überspringen“.";
-      $("abendAntwort").focus();
-      return;
-    }
+    if (!z || z.phase !== "frage" || !z.aktuell || imGang()) return;
+    if (status === "beantwortet" && antwortJetzt().length < 1) return;
     vorleseStopp();
     if (autoLesen) vorleseFreigabe();      /* iOS: Ton für die nächste Frage im Tipp freischalten */
-    z.runden.push({ ...z.aktuell, a: status === "beantwortet" ? a : "", status });
-    z.aktuell = null; z.abgelehnt = [];
-    sichere(z);
-    $("abendAntwort").value = ""; localStorage.removeItem(ENTWURF_A);
-    /* Nachhaken soll keine geplante Frage auffressen: Runde um eins verlängern (höchstens zweimal, nicht spät
-       nachts, nicht nach der letzten Frage) – Überraschung und Wochenspiegel-Anker rücken mit */
-    const stunde = new Date().getHours();
-    if (z.runden.length < z.plan && nachhakenFaellig(z) && (z.extra || 0) < 2 && !(stunde >= 23 || stunde < 4)) {
-      const naechste = z.runden.length + 1;
-      z.plan++; z.extra = (z.extra || 0) + 1;
-      if (z.ueberraschung && z.ueberraschung.runde >= naechste) z.ueberraschung.runde++;
-      if (z.anker && z.anker.runde >= naechste) z.anker.runde++;
-    }
+    uebernehmen(z, status);
+    /* Sehr knappe erste Antwort: eine Ebene tiefer, bevor das Spiel kommt */
+    if (z.i === 1 && knapp(z.runden[0]) && !z.runden[0].wahl) z.schritte.splice(1, 0, "haken");
     sichere(z);
     await eintragSichern(z);
-    if (z.runden.length >= z.plan) return abschliessen(z);
-    await frageHolen(z, "neu");
+    /* geladen wird, sobald die erste Antwort (samt Nachhaken) steht */
+    if (z.schritte[z.i] === "spiel") vorladen(z);
+    /* die Antwort der KI kann während des Speicherns gekommen sein – nicht überschreiben */
+    const da = store.getJSON(ZUSTAND, null);
+    if (da && da.start === z.start && da.ki && (da.ki.f || da.ki.fehler)) z.ki = da.ki;
+    await naechster(z);
   }
 
   async function andere() {
     const z = lade();
-    if (!z || z.phase !== "frage" || !z.aktuell || wartet) return;
+    if (!z || z.phase !== "frage" || !z.aktuell || imGang()) return;
     vorleseStopp();
     if (autoLesen) vorleseFreigabe();
-    z.abgelehnt.push(z.aktuell.frage);
-    if (z.aktuell.bankId) merke("bank", z.aktuell.bankId, 30);
-    await frageHolen(z, "andere");
+    wahl = "";
+    const typ = z.aktuell.typ;
+    if (typ === "spiel") return setze(z, spielHolen(z), typ);
+    if (z.aktuell.bankId) z.abgelehnt.push(z.aktuell.bankId);
+    setze(z, await bankFrage(z, typ), typ);
   }
 
-  async function fertig() {
+  /* „Reicht für heute“ – ohne Rückfrage und ohne schlechtes Gewissen */
+  async function reicht() {
     const z = lade();
-    if (!z) return;
-    if (z.phase === "warte") {
-      if (z.wartetAuf === "ende") return;
-      localStorage.removeItem(OFFEN_A);    /* laufende Frage-Anfrage verwerfen */
-      wartet = false;
-    }
-    if (wartet) return;
-    vorleseStopp();
-    const a = $("abendAntwort").value.trim();
-    if (z.phase === "frage" && z.aktuell && a.length >= 2) {
-      z.runden.push({ ...z.aktuell, a, status: "beantwortet" });
-      z.aktuell = null;
-      $("abendAntwort").value = ""; localStorage.removeItem(ENTWURF_A);
-    }
-    if (!z.runden.some(r => r.status === "beantwortet")) {
-      if (!confirm("Ohne eine Antwort beenden? Dann wird nichts gespeichert.")) return;
-      localStorage.removeItem(ZUSTAND); localStorage.removeItem(OFFEN_A);
-      return zeichne(null);
-    }
+    if (!z || z.phase === "ende" || imGang()) return;
+    vorleseStopp(); clearTimeout(warteUhr);
+    if (z.phase === "frage" && z.aktuell && antwortJetzt()) uebernehmen(z, "beantwortet");
+    if (!z.runden.some(r => r.status === "beantwortet")) return schliessen();
     sichere(z);
     await eintragSichern(z);
     abschliessen(z);
   }
 
-  /* Ende: kurze Zusammenfassung + Faden für morgen (KI), sonst nur speichern */
-  async function abschliessen(z) {
-    z.phase = "warte"; z.wartetAuf = "ende"; z.aktuell = null;
-    sichere(z); zeichne(z);
-    if (!kiBasis() || z.offline) return endeUebernehmen(z, { fehler: "ohne Verbindung" });
-    wartet = true;
-    const info = { art: "abend", zweck: "ende", runde: z.start };
-    const notizen = await tagesNotizen(z.datum, eintragId(z));
-    const r = await frageKIgemerkt(OFFEN_A, info, SYSTEM_ENDE[zeitVon(z)],
-      kontextBlock(erkenntnisse().slice(0, 5))
-      + (notizen ? (z.nachgeholt ? "Was gestern sonst im Journal steht:\n" : "Was heute sonst im Journal steht:\n")
-        + notizen + "\n\n" : "")
-      + (z.nachgeholt ? `Die Abendrunde zu gestern (${wochentag(z.datum)}), heute nachgeholt – ${wannText()}:\n\n`
-         : "Die " + zeitInfo(z).name + " von " + wannText() + ":\n\n") + verlaufText(z));
-    wartet = false;
-    await nimm(r, info);
+  function schliessen() {
+    vorleseStopp(); clearTimeout(warteUhr);
+    localStorage.removeItem(ZUSTAND); localStorage.removeItem(OFFEN_A); localStorage.removeItem(OFFEN_E);
+    localStorage.removeItem(ENTWURF_A);
+    $("abendAntwort").value = ""; wahl = "";
+    zeichne(null);
   }
 
-  async function endeUebernehmen(z, r) {
-    if (!r.fehler && r.text) {
-      const faden = ((r.text.match(/^\s*FADEN:\s*(.+)$/im) || [])[1] || "").trim();
-      const fokus = ((r.text.match(/^[\s*_]*FOKUS[*_]*\s*:\s*(.+)$/im) || [])[1] || "").replace(/\*\*/g, "").trim();
-      /* FOKUS vorher heraus – sonst landete die Zeile in der Zusammenfassung oder im Profil */
-      const { text } = verarbeiteAntwort(r.text.replace(/^[\s*_]*FOKUS[*_]*\s*:.*$/im, ""));   /* pflegt Profil + offene Fäden mit */
-      z.zusammenfassung = text.replace(/^[\s*_]*ZUSAMMENFASSUNG[*_]*\s*:\s*/im, "").trim();
-      const merk = zeitVon(z) === "abend" ? faden : fokus;
-      z.faden = /^keiner\b/i.test(merk) ? "" : merk;
-    }
-    z.phase = "ende";
-    sichere(z);
+  /* ---------- Ende: Mitnehmsel ---------- */
+  const antworten = z => z.runden.filter(r => r.status === "beantwortet").map(r => r.a);
+  const eigenerSatz = z => {
+    const s = K.satzAusWorten(antworten(z));
+    return s ? { text: s, von: "du" } : { text: "", von: "du" };
+  };
+
+  async function abschliessen(z) {
+    z.phase = "ende"; z.aktuell = null; z.vorschlag = null; clearTimeout(warteUhr);
+    localStorage.removeItem(OFFEN_A);
+    if (!z.runden.some(r => r.status === "beantwortet")) return schliessen();
     merkeTag(z.datum, zeitVon(z));
+    if (!kiBasis() || !navigator.onLine) z.vorschlag = eigenerSatz(z);
+    sichere(z);
     await eintragSichern(z);
     zeichne(z);
+    if (z.vorschlag) return;
+    mitnehmselGeduld(z.start);
+    const info = { art: "abend", zweck: "ende", runde: z.start };
+    const r = await frageKIgemerkt(OFFEN_E, info, SYSTEM_ENDE,
+      kontextBlock(erkenntnisse().slice(0, 5))
+      + (z.nachgeholt ? `Die Abendrunde zu gestern (${wochentag(z.datum)}), heute nachgeholt – ${wannText()}:\n\n`
+         : "Die " + zeitInfo(z).name + " von " + wannText() + ":\n\n") + verlaufText(z), SCHNELL);
+    endeDa(r, info);
+  }
+  function mitnehmselGeduld(start) {
+    clearTimeout(warteUhr);
+    warteUhr = setTimeout(() => eigenerStattKi(start), MITNEHMSEL_GEDULD);
+  }
+  function eigenerStattKi(start) {
+    const z = lade();
+    if (!z || z.start !== start || z.phase !== "ende" || z.vorschlag) return;
+    z.vorschlag = eigenerSatz(z);
+    sichere(z); zeichne(z);
+  }
+  async function endeDa(r, info) {
+    if (!r || r.ueberholt) return;
+    const z = lade();
+    if (!z || z.start !== info.runde || z.phase !== "ende") return;
+    let satz = "";
+    if (!r.fehler && r.text) {
+      satz = K.leseMitnehmsel(r.text);
+      const { text } = verarbeiteAntwort(r.text.replace(/^[\s*_]*MITNEHMSEL[*_]*\s*:.*$/im, ""));   /* pflegt Profil + offene Fäden mit */
+      z.zusammenfassung = text.replace(/^[\s*_]*ZUSAMMENFASSUNG[*_]*\s*:\s*/im, "").trim();
+    }
+    const neu = !z.vorschlag;          /* steht schon der eigene Satz da, nicht unter dem Finger austauschen */
+    if (neu) {
+      clearTimeout(warteUhr);
+      z.vorschlag = satz ? { text: satz, von: K.istWoertlich(satz, antworten(z)) ? "du" : "app" } : eigenerSatz(z);
+    }
+    sichere(z);
+    await eintragSichern(z);
+    if (neu) zeichne(z);
     if (typeof zeigeFaeden === "function") zeigeFaeden();
   }
 
-  /* ---------- Ein Journal-Eintrag pro Runde, der mitwächst ---------- */
-  function eintragText(z) {
-    const tag = new Date(z.datum ? z.datum + "T12:00" : z.start).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
-    const teile = [zeitInfo(z).emoji + " " + zeitInfo(z).name + " · " + tag + (z.nachgeholt ? " (am nächsten Tag nachgeholt)" : "")];
-    if (z.zusammenfassung) teile.push("Kurz gesagt: " + z.zusammenfassung);
-    z.runden.forEach((r, i) => teile.push((i + 1) + ". " + r.frage + "\n→ "
-      + (r.status === "übersprungen" ? "(übersprungen)" : r.a)));
-    if (z.faden) teile.push(fadenName(z) + ": " + z.faden);
-    return teile.join("\n\n");
+  /* annehmen | aendern | weg */
+  async function mitnehmsel(was, text) {
+    const z = lade();
+    if (!z || z.phase !== "ende") return;
+    if (was === "weg") { z.mitnehmsel = ""; z.mitnehmselVon = ""; z.entschieden = "weg"; }
+    else {
+      const t = (text || (z.vorschlag || {}).text || "").replace(/\s+/g, " ").trim();
+      if (!t) return;
+      z.mitnehmsel = t; z.mitnehmselVon = text ? "du" : z.vorschlag.von; z.entschieden = "da";
+    }
+    z.aendern = false;
+    sichere(z);
+    await eintragSichern(z);
+    zeichne(z);
   }
-  async function eintragSichern(z) {
-    if (!z.runden.some(r => r.status === "beantwortet")) return;
+  async function wennDann() {
+    const z = lade();
+    const t = $("wdFeld").value.replace(/\s+/g, " ").trim();
+    if (!z || z.phase !== "ende" || t.length < 6) return;
+    z.wennDann = t; z.wdOffen = false;
+    $("wdFeld").value = "";
+    sichere(z);
+    await eintragSichern(z);
+    zeichne(z);
+  }
+
+  /* „Ändern“ an der letzten Antwort (nach dem automatischen Sichern) */
+  async function aendereLetzte() {
+    const z = lade();
+    if (!z || !z.runden.length || imGang()) return;
+    const r = z.runden[z.runden.length - 1];
+    const neu = prompt("Antwort ändern (leer = streichen):", r.a);
+    if (neu === null) return;
+    r.a = neu.trim(); r.status = r.a ? "beantwortet" : "übersprungen";
+    if (z.phase === "ende" && z.vorschlag && z.vorschlag.von === "du" && !z.entschieden) z.vorschlag = eigenerSatz(z);
+    sichere(z);
+    await eintragSichern(z, true);
+    zeichne(z);
+  }
+
+  /* ---------- Ein Journal-Eintrag pro Runde, der mitwächst ---------- */
+  function kopfZeile(z) {
+    const tag = new Date(z.datum ? z.datum + "T12:00" : z.start).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
+    return zeitInfo(z).emoji + " " + zeitInfo(z).name + " · " + tag + (z.nachgeholt ? " (am nächsten Tag nachgeholt)" : "");
+  }
+  async function eintragSichern(z, auchLeer) {
+    if (!auchLeer && !z.runden.some(r => r.status === "beantwortet")) return;
     try {
-      await speichern({ id: eintragId(z), datum: z.datum, zeit: z.start, art: "text", text: eintragText(z) });
+      await speichern({ id: eintragId(z), datum: z.datum, zeit: z.start, art: "text", text: K.eintragText(kopfZeile(z), z),
+        runde: { v: 2, form: z.form, mitnehmsel: z.mitnehmsel, mitnehmselVon: z.mitnehmselVon, wennDann: z.wennDann, wennDannStatus: "" } });
       if (typeof zeigeHeute === "function") zeigeHeute();
       if (typeof zeigeFrueher === "function") zeigeFrueher();
     } catch {
@@ -720,100 +672,120 @@ nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`
   /* ---------- Anzeige ---------- */
   const esc = s => String(s ?? "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
 
+  function zeigeWeiter() { $("abendWeiter").hidden = !antwortJetzt(); }
+  function sperre(an) {
+    for (const id of ["abendSkip", "abendReicht", "abendAndere", "abendWeiter"]) $(id).disabled = an;
+  }
+
   function zeichne(z) {
-    clearInterval(warteUhr); warteUhr = null;
     const leer = !z, ende = z && z.phase === "ende";
     $("abendLeer").hidden = !leer;
     $("abendLauf").hidden = leer || ende;
     $("abendEnde").hidden = !ende;
+    $("abendKarte").classList.toggle("laeuft", !leer);
+    document.body.classList.toggle("in-runde", !leer);
     if (leer) {
       const zeit = tageszeit(), info = ZEITEN[zeit];
       const heuteSchon = gedaechtnis().letzteJe[zeit] === abendTag();
-      $("abendBtn").textContent = heuteSchon ? info.emoji + " Noch eine Runde" : info.knopf;
-      $("abendLeerHinweis").textContent = heuteSchon
-        ? info.name + " heute schon gemacht ✓ – steht unten unter „" + (abendTag() === heute() ? "Heute" : "Frühere Tage") + "“."
-        : info.hinweis;
+      $("abendBtnText").textContent = heuteSchon ? "Noch eine Runde" : info.name + " starten";
+      $("abendBtnSub").textContent = info.emoji + " heute mit „" + K.SPIELE[K.tagesForm(abendTag(), zeit, heuteSchon ? 1 : 0)].art + "“";
       nachholenPruefen();
-      const wf = spiegelCache && spiegelCache.frage;
-      $("abendWoche").hidden = !wf;
-      if (wf) $("abendWoche").innerHTML = "<b>Frage der Woche</b> " + esc(wf);
+      if (typeof zeigeStart === "function") zeigeStart();
       return;
     }
-    if (ende) {
-      $("abendZusammen").innerHTML =
-        (z.zusammenfassung ? "<h3>Kurz gesagt</h3><p>" + esc(z.zusammenfassung).replace(/\n+/g, "</p><p>") + "</p>" : "")
-        + (z.faden ? "<h3>" + esc(fadenName(z)) + "</h3><p>" + esc(z.faden) + "</p>" : "")
-        + `<p class="ok" style="font-size:13px">✓ ${(n => n === 1 ? "1 Antwort" : n + " Antworten")(z.runden.filter(r => r.status === "beantwortet").length)} im Journal gespeichert (unter „${z.datum === heute() ? "Heute" : "Frühere Tage"}“).</p>`;
-      $("abendEndeLesen").hidden = !z.zusammenfassung;
-      return;
-    }
-    /* Kopf: Frage n · Art   ● ● ○ ○ */
-    const n = z.runden.length + (z.wartetAuf === "ende" ? 0 : 1);
-    const kurzArt = z.aktuell && z.aktuell.art ? z.aktuell.art.split(/[,;(]/)[0].trim().slice(0, 26) : "";
-    const art = z.phase === "frage" && kurzArt ? " · " + kurzArt : "";
-    $("abendStand").textContent = z.wartetAuf === "ende" && z.phase === "warte" ? zeitInfo(z).name + " · Ausklang"
-      : (z.nachgeholt ? "Gestern · " : "") + "Frage " + n + art;
-    const gesamt = Math.max(z.plan, n);
-    $("abendPunkte").innerHTML = Array.from({ length: gesamt }, (_, i) =>
-      `<i class="${i < z.runden.length ? "fertig" : i === z.runden.length && z.wartetAuf !== "ende" ? "jetzt" : ""}"></i>`).join("");
-    /* Bisherige Fragen und Antworten, eingeklappt */
-    const bisher = $("abendBisher");
-    bisher.hidden = !z.runden.length;
-    bisher.querySelector("summary").textContent = "Bisher (" + z.runden.length + ")";
-    $("abendBisherListe").innerHTML = z.runden.map((r, i) =>
-      `<div class="abend-bisher"><div>${i + 1}. ${esc(r.frage)}</div><em>${r.status === "übersprungen" ? "übersprungen" : esc(r.a)}</em></div>`).join("");
+    const zuletzt = z.runden[z.runden.length - 1];
+    const gesagt = zuletzt && z.zuletzt ? `✓ gespeichert: „${esc(K.kurzZitat(zuletzt.a, 48))}“ <button type="button" class="leise" data-aendern>Ändern</button>` : "";
+    if (ende) return zeichneEnde(z, gesagt);
 
+    const n = z.schritte.length;
+    $("abendStand").textContent = (z.nachgeholt ? "Gestern · " : "") + (z.aktuell && z.aktuell.typ === "spiel" ? z.aktuell.art
+      : z.aktuell && z.aktuell.typ === "frage" ? "Zum Start" : "Nachgefragt");
+    $("abendPunkte").innerHTML = Array.from({ length: n }, (_, i) =>
+      `<i class="${i < z.i ? "fertig" : i === z.i ? "jetzt" : ""}"></i>`).join("");
+    $("abendZuletzt").innerHTML = gesagt;
     const warten = z.phase === "warte";
     $("abendEingabe").hidden = warten;
+    $("abendWarte").hidden = !warten;
     $("abendLesen").hidden = warten;
+    $("abendAndere").hidden = warten;
+    $("abendSkip").hidden = warten;
     if (warten) {
-      $("abendSpiegel").textContent = ""; $("abendSpiegel").hidden = true;
-      const was = z.wartetAuf === "ende" ? "Fasst zusammen" : z.runden.length ? "Hört zu" : "Sucht einen Einstieg";
-      $("abendFrage").innerHTML = `<span class="abend-warte"><span class="abend-atem" aria-hidden="true"></span>`
-        + `<span id="abendWarteText">${was} …</span></span>`
-        + `<button class="btn abend-nichtwarten" id="abendNichtWarten" hidden>Nicht warten – ${z.wartetAuf === "ende" ? "ohne Zusammenfassung speichern" : "Frage aus der Sammlung"}</button>`;
-      $("abendNichtWarten").addEventListener("click", nichtWarten);
-      const t0 = Date.now();
-      warteUhr = setInterval(() => {
-        const s = Math.round((Date.now() - t0) / 1000);
-        const el = $("abendWarteText");
-        if (el) el.textContent = was + " … " + s + " s";
-        if (s >= NICHT_WARTEN_AB && $("abendNichtWarten")) $("abendNichtWarten").hidden = false;
-      }, 1000);
+      $("abendSpiegel").hidden = true; $("abendFrage").textContent = "";
       return;
     }
     $("abendSpiegel").textContent = z.aktuell.spiegel || "";
     $("abendSpiegel").hidden = !z.aktuell.spiegel;
     $("abendFrage").textContent = z.aktuell.frage;
-    $("abendWeiter").textContent = z.runden.length + 1 >= z.plan ? "Abschließen" : "Weiter";
+    const w = z.aktuell.wahl;
+    $("abendWahl").hidden = !w;
+    $("abendWahl").innerHTML = (w || []).map(x =>
+      `<button type="button" class="btn" aria-pressed="${x === wahl}" data-wahl="${esc(x)}">${esc(x)}</button>`).join("");
+    $("abendWahl").classList.toggle("sterne", !!w && w.length > 2);
+    $("abendAntwort").placeholder = w ? "Ein Satz dazu? Freiwillig." : "… oder tippen";
     if (!$("abendAntwort").value) $("abendAntwort").value = store.get(ENTWURF_A, "");
+    zeigeWeiter();
   }
 
-  /* Antwort braucht zu lange: die laufende Anfrage gilt als überholt (ihre Antwort wird ignoriert) */
-  async function nichtWarten() {
-    const z = lade();
-    if (!z || z.phase !== "warte") return;
-    localStorage.removeItem(OFFEN_A);
-    wartet = false;
-    if (z.wartetAuf === "ende") return endeUebernehmen(z, { fehler: "übersprungen" });
-    frageSetzen(z, await bankFrage(z), "");
+  function zeichneEnde(z, gesagt) {
+    $("endeZuletzt").innerHTML = gesagt;
+    const v = z.vorschlag;
+    const karte = $("mitnehmsel");
+    if (!v) {
+      karte.innerHTML = `<div class="abend-warte"><span class="abend-atem" aria-hidden="true"></span>Sucht dein Mitnehmsel …</div>`
+        + `<button type="button" class="leise" data-mit="eigen">Nicht warten</button>`;
+    } else if (z.aendern || (!v.text && !z.entschieden)) {
+      karte.innerHTML = `<div class="mit-marke">${v.text ? "Ändern" : "Dein Satz zum Mitnehmen (freiwillig)"}</div>`
+        + `<textarea id="mitFeld" rows="2">${esc(z.mitnehmsel || v.text)}</textarea>`
+        + `<div class="row"><button type="button" class="btn primary" data-mit="sichern">Sichern</button></div>`;
+    } else if (z.entschieden === "weg") {
+      karte.innerHTML = `<div class="hint" style="margin:0">Ohne Mitnehmsel. Passt auch.</div>`;
+    } else if (z.entschieden === "da") {
+      karte.innerHTML = `<div class="mit-marke">✓ Mitgenommen</div><p class="mit-satz">${esc(z.mitnehmsel)}</p>`;
+    } else {
+      karte.innerHTML = `<div class="mit-marke">${v.von === "du" ? "Aus deinen Worten" : "Vorschlag der App"}</div>`
+        + `<p class="mit-satz">${esc(v.text)}</p><div class="row">`
+        + `<button type="button" class="btn primary" data-mit="annehmen">Nehm ich</button>`
+        + `<button type="button" class="btn" data-mit="aendern">Ändern</button>`
+        + `<button type="button" class="btn" data-mit="weg">Weg</button></div>`;
+    }
+    const wd = zeitVon(z) === "abend" && !z.nachgeholt ? "morgen" : "heute";
+    $("wdAuf").hidden = !!z.wennDann || !!z.wdOffen;
+    $("wdAuf").textContent = "+ Wenn …, dann … für " + wd;
+    $("wdKasten").hidden = !z.wdOffen;
+    $("wdFertig").hidden = !z.wennDann;
+    $("wdFertig").textContent = z.wennDann ? "✓ Für " + wd + ": " + z.wennDann : "";
+    $("abendEndeKurz").hidden = !z.zusammenfassung;
+    $("abendZusammen").textContent = z.zusammenfassung;
   }
 
-  /* Beim Öffnen: lief noch eine Anfrage? Dann abholen – oder neu stellen, falls sie nie rausging */
+  /* Beim Öffnen: Runde fortsetzen, ausstehende Antworten abholen */
   async function weitermachen() {
+    /* Eine halbe Runde im alten Format (bis Version 80): Antworten stehen schon im Journal, nur den Entwurf retten */
+    const alt = store.getJSON(ZUSTAND, null);
+    if (alt && alt.v !== 2) {
+      const entwurf = store.get(ENTWURF_A, "");
+      if (entwurf && $("notiz") && !$("notiz").value) {
+        $("notiz").value = entwurf; store.set("atemfunk_journal_notiz", entwurf);
+        if (window.zeigeFrei) zeigeFrei();
+      }
+      localStorage.removeItem(ZUSTAND); localStorage.removeItem(ENTWURF_A); localStorage.removeItem(OFFEN_A);
+    }
     const z = lade();
     zeichne(z);
-    if (!z || z.phase !== "warte" || wartet) return;
-    const o = store.getJSON(OFFEN_A, null);
-    if (o && o.rid && o.runde === z.start) {
-      wartet = true;
-      const r = await offeneAnfrage(OFFEN_A);
-      wartet = false;
-      if (r) return nimm(r, r.info);
-      return;
+    if (!z) return;
+    if (z.phase === "ende") {
+      if (z.vorschlag) return;
+      mitnehmselGeduld(z.start);
+      const r = await offeneAnfrage(OFFEN_E);
+      if (r) return endeDa(r, r.info);
+      return eigenerStattKi(z.start);
     }
-    if (z.wartetAuf === "ende") return abschliessen(z);
-    return frageHolen(z, z.zweck || "neu");
+    if (z.phase === "warte") geduld(z.start);
+    const o = store.getJSON(OFFEN_A, null);
+    if (o && o.runde === z.start) {
+      const r = await offeneAnfrage(OFFEN_A);
+      if (r) kiDa(r, r.info);
+    }
   }
 
   /* Zählt ein Abendrunden-Eintrag für diesen Abend? Normal: datum = Abend. Nachgeholt: datum = Vortag, Zeit am
@@ -840,36 +812,62 @@ nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`
     knopf.hidden = !zeigen;
   }
 
-  function zeigeAuto() { $("abendAuto").textContent = autoLesen ? "🔈 Auto: an" : "🔈 Auto: aus"; }
+  function zeigeAuto() { $("abendAuto").textContent = autoLesen ? "🔈 Fragen vorlesen: an" : "🔈 Fragen vorlesen: aus"; }
 
   async function init() {
     if (!$("abendKarte")) return;
     $("abendBtn").addEventListener("click", () => starten());
-    if ($("abendNachholen")) $("abendNachholen").addEventListener("click", () => starten({ nachholen: true }));
+    $("abendNachholen").addEventListener("click", () => { $("mehr").open = false; scrollTo(0, 0); starten({ nachholen: true }); });
     $("abendWeiter").addEventListener("click", () => weiter("beantwortet"));
     $("abendSkip").addEventListener("click", () => weiter("übersprungen"));
     $("abendAndere").addEventListener("click", andere);
-    $("abendFertig").addEventListener("click", fertig);
-    $("abendSchliessen").addEventListener("click", () => {
-      vorleseStopp();
-      localStorage.removeItem(ZUSTAND); localStorage.removeItem(OFFEN_A);
-      zeichne(null);
-    });
+    $("abendReicht").addEventListener("click", reicht);
+    $("abendSchliessen").addEventListener("click", schliessen);
     $("abendLesen").addEventListener("click", () => vorlesen(frageVorlese(lade() || {}), $("abendLesen")));
-    $("abendEndeLesen").addEventListener("click", () => {
-      const z = lade();
-      vorlesen(z ? z.zusammenfassung + (z.faden ? " " + fadenName(z) + ": " + z.faden : "") : "", $("abendEndeLesen"));
+    $("abendWahl").addEventListener("click", e => {
+      const k = e.target.closest("[data-wahl]");
+      if (!k || imGang()) return;
+      wahl = k.dataset.wahl;
+      $("abendWahl").querySelectorAll("[data-wahl]").forEach(x => x.setAttribute("aria-pressed", x === k));
+      zeigeWeiter();
     });
-    letzterSpiegel().then(() => { if (!lade()) zeichne(null); });
-    window.addEventListener("atemfunk-sync", () => letzterSpiegel().then(() => { if (!lade()) zeichne(null); }));
+    $("abendKarte").addEventListener("click", e => {
+      if (e.target.closest("[data-aendern]")) return aendereLetzte();
+      const k = e.target.closest("[data-mit]");
+      if (!k) return;
+      const was = k.dataset.mit, z = lade();
+      if (!z) return;
+      if (was === "eigen") return eigenerStattKi(z.start);
+      if (was === "aendern") { z.aendern = true; sichere(z); zeichne(z); return $("mitFeld").focus(); }
+      if (was === "sichern") return mitnehmsel("annehmen", $("mitFeld").value);
+      mitnehmsel(was);
+    });
+    $("wdAuf").addEventListener("click", () => {
+      const z = lade();
+      if (!z) return;
+      z.wdOffen = true; sichere(z); zeichne(z);
+    });
+    $("wdSichern").addEventListener("click", wennDann);
     zeigeAuto();
     $("abendAuto").addEventListener("click", () => {
       autoLesen = !autoLesen; store.set(AUTO_A, autoLesen ? "on" : "off"); zeigeAuto();
       if (autoLesen) vorleseFreigabe();
     });
-    diktat($("abendAntwort"), $("abendDiktat"));
+    /* Sprechen, stoppen, gespeichert: nach dem Diktat geht es von selbst weiter */
+    let bei = "";
+    const stelle = () => { const z = lade(); return z ? z.start + ":" + z.i + ":" + (z.aktuell || {}).frage : ""; };
+    mikro = diktat($("abendAntwort"), $("abendDiktat"), {
+      label: "🎙 Sprechen", hinweis: $("abendHinweis"),
+      zustand: s => { if (s === "aufnahme" || s === "browser") { bei = stelle(); $("abendHinweis").textContent = ""; } sperre(s !== "frei"); },
+      fertig: () => {
+        if (stelle() !== bei) return;
+        store.set(ENTWURF_A, $("abendAntwort").value);
+        weiter("beantwortet");
+      },
+    });
+    mikroKurz = diktat($("wdFeld"), $("wdDiktat"), { label: "🎙 Sprechen", hinweis: $("abendHinweis"), fertig: wennDann });
     $("abendDiktat").addEventListener("pointerdown", () => vorleseStopp());   /* nicht die eigene Stimme mitschreiben */
-    $("abendAntwort").addEventListener("input", () => store.set(ENTWURF_A, $("abendAntwort").value));
+    $("abendAntwort").addEventListener("input", () => { store.set(ENTWURF_A, $("abendAntwort").value); zeigeWeiter(); });
     $("abendAntwort").addEventListener("keydown", e => {
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); weiter("beantwortet"); }
     });
@@ -878,6 +876,7 @@ nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`
       if (v && lade()) store.set(ENTWURF_A, v); else localStorage.removeItem(ENTWURF_A);
     });
     window.addEventListener("pageshow", ev => { if (ev.persisted) weitermachen(); });
+    window.addEventListener("atemfunk-sync", () => { if (!lade()) zeichne(null); });
 
     /* Aufruf aus der 19-Uhr-Erinnerung: journal.html?abend=1 (oder ?runde=1) startet gleich die Runde der
        jetzigen Tageszeit, wenn dafür heute noch nichts lief */
@@ -885,7 +884,6 @@ nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`
     if (p.has("abend") || p.has("runde")) {
       p.delete("abend"); p.delete("runde");
       history.replaceState(null, "", "journal.html" + (p.toString() ? "?" + p : ""));
-      $("abendKarte").scrollIntoView({ block: "start" });
       /* eine liegengebliebene Runde vom Vorabend (Antworten stehen schon im Journal) zählt nicht als „heute“ */
       const z = lade();
       if ((!z || abendTag(z.start) !== abendTag() || zeitVon(z) !== tageszeit()) && !(await heuteSchonGemacht()))
@@ -893,8 +891,6 @@ nur, was er selbst so gesagt hat. Gab er nichts in der Art an: das Wort keiner>`
     }
     weitermachen();
   }
-  /* journal.html meldet einen frischen Wochenspiegel → „Frage der Woche“ sofort zeigen */
-  window.abendSpiegelNeu = () => letzterSpiegel().then(() => { if (!lade()) zeichne(null); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

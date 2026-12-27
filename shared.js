@@ -193,7 +193,7 @@ THEMEN: <150–400 Zeichen. Das aktualisierte Kurzprofil über {{NAME}}: wiederk
 was ihm hilft, was ihn bremst, was ihm wichtig ist. Übernimm Bestehendes und ergänze nur,
 was heute wirklich dazugekommen ist. Keine Aufzählung von Tagesereignissen.>
 FADEN: <ein einziger offener Punkt, an dem du beim nächsten Mal anknüpfen willst – als Frage
-formuliert. Wenn heute nichts offen blieb: das Wort keiner>`;
+formuliert. Das ist DEINE Notiz, nicht seine Worte. Wenn heute nichts offen blieb: das Wort keiner>`;
 
 /* Trennt Form-, Themen- und Faden-Zeilen vom sichtbaren Text und pflegt das Gedächtnis */
 function verarbeiteAntwort(text) {
@@ -280,7 +280,13 @@ function wellen(feld) {
 /* ---------- Diktat: ein Zustandsautomat, ein Klick-Handler ----------
    Mit Verbindung: aufnehmen → Gemini schreibt (genau, auch bei langen Texten).
    Ohne Verbindung: eingebaute Browser-Erkennung. Nie beides gleichzeitig. */
-function diktat(feld, knopf) {
+/* opt (seit Version 81, alles freiwillig): label = Knopftext, hinweis = Element für Meldungen,
+   zustand(s) bei jedem Wechsel, fertig() sobald gesprochener Text im Feld steht (nur nach eigenem Stopp). */
+function diktat(feld, knopf, opt = {}) {
+  const LABEL = opt.label || "🎙 Diktieren";
+  const melde = t => { const el = opt.hinweis || $("hinweis"); if (el) el.textContent = t; };
+  const wechsel = s => { zustand = s; if (opt.zustand) opt.zustand(s); };
+  let gestoppt = false;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const welle = wellen(feld);
   let zustand = "frei";          // frei | aufnahme | schreibt | browser
@@ -292,8 +298,8 @@ function diktat(feld, knopf) {
     feld.dispatchEvent(new Event("input"));
   };
   const zeigeFrei = () => {
-    zustand = "frei"; clearInterval(uhr);
-    knopf.disabled = false; knopf.classList.remove("on"); knopf.textContent = "🎙 Diktieren";
+    wechsel("frei"); clearInterval(uhr);
+    knopf.disabled = false; knopf.classList.remove("on"); knopf.textContent = LABEL;
     welle.aus();
   };
 
@@ -304,7 +310,7 @@ function diktat(feld, knopf) {
     rec.ondataavailable = e => { if (e.data.size) teile.push(e.data); };
     rec.onstop = uebertragen;
     rec.start();
-    zustand = "aufnahme"; startZeit = Date.now();
+    wechsel("aufnahme"); startZeit = Date.now();
     knopf.classList.add("on");
     uhr = setInterval(() => {
       const s = Math.round((Date.now() - startZeit) / 1000);
@@ -315,7 +321,7 @@ function diktat(feld, knopf) {
   }
   async function uebertragen() {
     strom.getTracks().forEach(t => t.stop());
-    zustand = "schreibt"; clearInterval(uhr);
+    wechsel("schreibt"); clearInterval(uhr);
     knopf.classList.remove("on"); knopf.disabled = true; knopf.textContent = "Schreibt …";
     welle.aus();
     const blob = new Blob(teile, { type: rec.mimeType || "audio/webm" });
@@ -325,10 +331,10 @@ function diktat(feld, knopf) {
       fd.append("audio", blob, "notiz." + ((rec.mimeType || "").includes("mp4") ? "m4a" : "webm"));
       const r = await fetch(kiBasis() + "stt", { method: "POST", body: fd });
       const d = await r.json();
-      if (d.text) anfuegen(d.text);
-      else if ($("hinweis")) $("hinweis").textContent = "Nichts verstanden – nochmal?";
+      if (d.text) { anfuegen(d.text); zeigeFrei(); if (opt.fertig) opt.fertig(); return; }
+      melde("Nichts verstanden – nochmal?");
     } catch {
-      if ($("hinweis")) $("hinweis").textContent = "Übertragung fehlgeschlagen – nochmal?";
+      melde("Übertragung fehlgeschlagen – nochmal?");
     }
     zeigeFrei();
   }
@@ -351,9 +357,11 @@ function diktat(feld, knopf) {
       welle.schlag();
     };
     erk.onspeechstart = () => welle.schlag();
-    erk.onend = zeigeFrei; erk.onerror = zeigeFrei;
+    gestoppt = false;
+    erk.onend = () => { zeigeFrei(); if (gestoppt && fest && opt.fertig) opt.fertig(); };
+    erk.onerror = zeigeFrei;
     erk.start();
-    zustand = "browser";
+    wechsel("browser");
     knopf.classList.add("on"); knopf.textContent = "⏹ Fertig";
     welle.an();
   }
@@ -361,11 +369,13 @@ function diktat(feld, knopf) {
   if (!SR && !navigator.mediaDevices) { knopf.style.display = "none"; return; }
   knopf.addEventListener("click", () => {
     if (zustand === "aufnahme") { rec.stop(); return; }
-    if (zustand === "browser") { erk && erk.stop(); return; }
+    if (zustand === "browser") { gestoppt = true; erk && erk.stop(); return; }
     if (zustand === "schreibt") return;
     if (kiBasis() && navigator.mediaDevices && window.MediaRecorder) aufnahmeStart();
     else browserStart();
   });
+  if (opt.label) knopf.textContent = LABEL;
+  return { aktiv: () => zustand !== "frei" };
 }
 
 /* ---------- Vorlesen: echte Stimme über den Sprachdienst, sonst Systemstimme ----------

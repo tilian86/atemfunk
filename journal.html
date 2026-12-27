@@ -12,166 +12,192 @@ try { if (localStorage.getItem("atemfunk_gast") === "1" || !localStorage.getItem
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="180x180" href="icon-180.png">
 <meta name="theme-color" content="#0b1026">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=81">
 <style>
-/* Abendrunde (abend.js) */
-#abendKarte [hidden] { display: none !important; }
-.abend { border-color: rgba(216,196,143,0.28);
+/* Die Runde (abend.js) und die ruhige Startansicht (Version 81) */
+[hidden] { display: none !important; }
+h1 { margin-bottom: 20px; }
+.abend { border-color: rgba(216,196,143,0.28); padding: 16px;
          background: linear-gradient(160deg, rgba(216,196,143,0.08), rgba(255,255,255,0.03)); }
-.abend-start { width: 100%; }
-.abend-nachholen { margin-top: 10px; min-height: 36px; padding: 7px 12px; font-size: 13px; background: transparent; }
-.abend-woche { color: var(--gold); line-height: 1.5; }
-.abend-woche b { font-weight: 600; margin-right: 6px; }
-.abend-kopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;
+.abend:not(.laeuft) { border: 0; background: none; padding: 0; }
+.start { width: 100%; flex-direction: column; gap: 4px; min-height: 108px; border-radius: 28px; font-size: 20px; }
+.start small { font-size: 13px; color: var(--ink-dim); }
+.leise { background: none; border: 0; color: var(--ink-dim); font: inherit; font-size: 13px; min-height: 44px;
+         padding: 8px 6px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.leise[disabled] { opacity: 0.35; }
+.mitte { display: flex; justify-content: center; }
+.abend-kopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px;
               font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
 .abend-punkte { display: flex; gap: 6px; flex-shrink: 0; }
 .abend-punkte i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.15); }
 .abend-punkte i.fertig { background: var(--gold); opacity: 0.7; }
 .abend-punkte i.jetzt { background: var(--gold); box-shadow: 0 0 0 3px rgba(216,196,143,0.22); }
-#abendBisher { margin-bottom: 12px; font-size: 13px; color: var(--ink-dim); }
-#abendBisher summary { cursor: pointer; padding: 4px 0; }
-.abend-bisher { margin-top: 8px; line-height: 1.45; }
-.abend-bisher em { display: block; font-style: normal; color: var(--ink); opacity: 0.8; margin-top: 2px; white-space: pre-line; }
-.abend-spiegel { font-size: 14px; color: var(--ink-dim); line-height: 1.5; margin-bottom: 8px; font-style: italic; }
-.abend-frage { font-size: 19px; line-height: 1.45; margin-bottom: 14px; min-height: 28px; }
-.abend-warte { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--ink-dim); }
+.zuletzt { font-size: 12px; color: var(--ink-dim); }
+.zuletzt .leise { font-size: 12px; min-height: 32px; }
+.abend-spiegel { font-size: 14px; color: var(--ink-dim); line-height: 1.5; margin: 8px 0 0; font-style: italic; }
+.abend-frage { font-size: 21px; line-height: 1.4; margin: 12px 0 14px; text-wrap: balance; }
+.abend-warte { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--ink-dim); min-height: 46px; }
 .abend-atem { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); flex-shrink: 0;
               animation: abendAtem 4s ease-in-out infinite; }
 @keyframes abendAtem { 0%, 100% { transform: scale(0.6); opacity: 0.45; } 50% { transform: scale(1.2); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .abend-atem { animation: none; } }
-.abend-nichtwarten { margin-top: 12px; min-height: 38px; padding: 8px 14px; font-size: 13px; }
-#abendAntwort { min-height: 96px; }
-.abend-klein { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.abend-klein .btn { min-height: 36px; padding: 7px 11px; font-size: 13px; background: transparent; }
+.wahl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.wahl .btn { flex: 1 1 40%; min-height: 54px; font-size: 16px; touch-action: manipulation; }
+.wahl.sterne { flex-direction: column-reverse; gap: 4px; }
+.wahl.sterne .btn { flex: none; min-height: 44px; color: var(--gold); letter-spacing: 0.2em; }
+.wahl .btn[aria-pressed="true"] { background: rgba(216,196,143,0.28); border-color: var(--gold); }
+.mikro { width: 100%; min-height: 72px; font-size: 18px; touch-action: manipulation; margin-bottom: 10px; }
+#abendAntwort { min-height: 52px; field-sizing: content; max-height: 40vh; }
+#abendWeiter { width: 100%; margin-top: 8px; }
+.fuss { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 6px; }
+.mit-marke { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 8px; }
+.mit-satz { font-size: 21px; line-height: 1.4; color: var(--gold); text-wrap: balance; -webkit-user-select: text; user-select: text; }
+#mitnehmsel { margin: 6px 0 12px; }
+#mitnehmsel textarea, #wdKasten textarea { min-height: 64px; }
+#abendEndeKurz { font-size: 13px; color: var(--ink-dim); margin: 6px 0; line-height: 1.5; }
+summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 6px; }
+.kasten .frage { font-size: 16px; line-height: 1.45; margin: 4px 0 2px; -webkit-user-select: text; user-select: text; }
+body.in-runde #start { display: none; }
+#mehr > summary { justify-content: center; color: var(--ink-dim); font-size: 14px; margin-top: 18px; }
+.reihe3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.reihe3 .btn { text-decoration: none; flex-direction: column; gap: 2px; border-radius: 18px; padding: 10px 6px; font-size: 12px; text-align: center; }
+.voll { width: 100%; margin-top: 10px; }
 .eintrag .txt { white-space: pre-line; }
-/* Klären (klaeren.html) */
-.klaer { border-color: rgba(127,184,216,0.28);
-         background: linear-gradient(160deg, rgba(127,184,216,0.08), rgba(255,255,255,0.03)); }
-.klaer-start { width: 100%; text-decoration: none; color: inherit; }
 .eintrag.klaerung { border-color: rgba(127,184,216,0.28); }
+.tag summary { display: block; min-height: 0; list-style: none; }
+.urteil .btn[aria-pressed="true"] { background: rgba(216,196,143,0.28); border-color: var(--gold); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Journal</h1>
-  <div class="sub">Gedanken, Sprachnotizen und Bilder über den Tag – sicher in deinem eigenen Speicher, auf allen Geräten gleich.
-    Wenn du magst, führt dich die Runde hier mit ein paar Fragen durch den Tag – morgens, mittags oder abends.</div>
 
-  <!-- Geführte Runde (morgens/mittags/abends): Fragen eine nach der anderen (Logik in abend.js) -->
+  <!-- Die Runde (Logik in abend.js, Bausteine in runde-kern.js) -->
   <div class="card abend" id="abendKarte">
     <div id="abendLeer">
-      <button class="btn primary abend-start" id="abendBtn">🌙 Durch den Tag führen</button>
-      <div class="hint" id="abendLeerHinweis"></div>
-      <button class="btn abend-nachholen" id="abendNachholen" hidden>🌙 Abendrunde von gestern nachholen</button>
-      <div class="hint abend-woche" id="abendWoche" hidden></div>
+      <button class="btn primary start" id="abendBtn"><span id="abendBtnText">Runde starten</span><small id="abendBtnSub"></small></button>
     </div>
     <div id="abendLauf" hidden>
-      <div class="abend-kopf"><span id="abendStand">Abendrunde</span><span class="abend-punkte" id="abendPunkte"></span></div>
-      <details id="abendBisher" hidden><summary>Bisher</summary><div id="abendBisherListe"></div></details>
+      <div class="abend-kopf"><span id="abendStand"></span><span class="abend-punkte" id="abendPunkte"></span></div>
+      <div class="zuletzt" id="abendZuletzt"></div>
       <div class="abend-spiegel" id="abendSpiegel" hidden></div>
       <div class="abend-frage" id="abendFrage" aria-live="polite"></div>
-      <div id="abendEingabe" hidden>
-        <textarea id="abendAntwort" placeholder="Deine Antwort – ein paar Worte reichen."></textarea>
-        <div class="row">
-          <button class="btn rec" id="abendDiktat">🎙 Diktieren</button>
-          <button class="btn primary" id="abendWeiter">Weiter</button>
-        </div>
-        <div class="abend-klein">
-          <button class="btn" id="abendAndere">🔀 Andere Frage</button>
-          <button class="btn" id="abendSkip">⏭ Überspringen</button>
-          <button class="btn" id="abendFertig">✓ Fertig</button>
-          <button class="btn" id="abendLesen" data-label="🔊 Vorlesen">🔊 Vorlesen</button>
-          <button class="btn" id="abendAuto">🔈 Auto: aus</button>
-        </div>
+      <div class="abend-warte" id="abendWarte" hidden><span class="abend-atem" aria-hidden="true"></span>Kurz, ich hab noch eine Nachfrage …</div>
+      <div id="abendEingabe">
+        <div class="wahl" id="abendWahl" hidden></div>
+        <button class="btn rec mikro" id="abendDiktat">🎙 Sprechen</button>
+        <textarea id="abendAntwort" rows="1" placeholder="… oder tippen" aria-label="Deine Antwort"></textarea>
+        <button class="btn primary" id="abendWeiter" hidden>Weiter</button>
       </div>
-      <div class="hint" id="abendHinweis"></div>
+      <div class="hint" id="abendHinweis" aria-live="polite"></div>
+      <div class="fuss">
+        <button class="leise" id="abendAndere">Andere</button>
+        <button class="leise" id="abendSkip">Überspringen</button>
+        <button class="leise" id="abendLesen" data-label="🔊">🔊</button>
+        <button class="leise" id="abendReicht">Reicht für heute</button>
+      </div>
     </div>
     <div id="abendEnde" hidden>
-      <div class="antwort" id="abendZusammen"></div>
+      <div class="zuletzt" id="endeZuletzt"></div>
+      <div id="mitnehmsel" aria-live="polite"></div>
+      <button class="leise" id="wdAuf"></button>
+      <div id="wdKasten" hidden>
+        <textarea id="wdFeld" rows="2" placeholder="Wenn …, dann …" aria-label="Wenn, dann"></textarea>
+        <div class="row">
+          <button class="btn rec" id="wdDiktat">🎙 Sprechen</button>
+          <button class="btn" id="wdSichern">Sichern</button>
+        </div>
+      </div>
+      <p class="hint ok" id="wdFertig" hidden></p>
+      <details id="abendEndeKurz"><summary>Kurz gesagt</summary><p id="abendZusammen"></p></details>
+      <button class="btn voll" id="abendSchliessen">Fertig</button>
+    </div>
+  </div>
+
+  <div id="start">
+    <div class="mitte"><button class="leise" id="freiAuf" aria-expanded="false" aria-controls="freiKarte">Einfach frei erzählen</button></div>
+
+    <div class="card kasten" id="freiKarte" hidden>
+      <div class="hint" id="impulsText" hidden style="margin:0 0 10px; color:var(--gold); font-size:14px"></div>
+      <textarea id="notiz" placeholder="Was ist gerade?"></textarea>
       <div class="row">
-        <button class="btn" id="abendEndeLesen" data-label="🔊 Vorlesen">🔊 Vorlesen</button>
-        <button class="btn" id="abendSchliessen">Schließen</button>
+        <button class="btn rec" id="diktatBtn">🎙 Sprechen</button>
+        <button class="btn primary" id="sichernBtn">Sichern</button>
+        <button class="btn rec" id="tonBtn">⏺ Sprachnotiz</button>
+        <label class="btn">📷 Bild<input type="file" accept="image/*" id="bildInput" hidden></label>
       </div>
     </div>
-  </div>
+    <div class="hint" id="hinweis" aria-live="polite"></div>
 
-  <!-- Klären: Reflexionsgespräch vorbereiten (klaeren.html) -->
-  <div class="card klaer" id="klaerKarte">
-    <a class="btn primary klaer-start" id="tagBtn" href="klaeren.html?tag=1">💬 Mit ChatGPT über den Tag reden</a>
-    <a class="btn klaer-start" id="klaerBtn" href="klaeren.html" style="margin-top:8px">🫂 Etwas klären</a>
-    <a class="btn klaer-start" href="gefuehl.html" style="margin-top:8px">🫀 Gefühls-Check</a>
-    <div class="hint" id="klaerHinweis">Über den Tag reden oder etwas klären, das dich beschäftigt: Atemfunk baut dir einen Prompt für ein Gespräch in ChatGPT oder Gemini, gern im Sprachmodus. Die Zusammenfassung kommt zurück ins Journal.</div>
-  </div>
-
-  <div class="hint" id="impulsText" style="display:none; margin:0 0 10px; color:var(--gold); font-size:14px; line-height:1.55"></div>
-  <textarea id="notiz" placeholder="Was ist gerade?"></textarea>
-  <div class="row">
-    <button class="btn" id="impulsBtn">✨ Impuls</button>
-    <button class="btn rec" id="diktatBtn">🎙 Diktieren</button>
-    <button class="btn rec" id="tonBtn">⏺ Sprachnotiz</button>
-    <label class="btn">📷 Bild<input type="file" accept="image/*" id="bildInput" hidden></label>
-    <button class="btn primary" id="sichernBtn">Sichern</button>
-  </div>
-  <div class="hint" id="hinweis"></div>
-
-  <div class="cap">Heute</div>
-  <div id="heuteListe"></div>
-
-  <div class="cap" id="faedenCap" style="display:none">Woran wir dran sind</div>
-  <div id="faedenListe"></div>
-
-  <div class="cap">Gemeinsam nachdenken</div>
-  <div class="card">
-    <div class="hint" style="margin-top:0">Schaut auf deinen Tag und sucht sich jedes Mal eine
-      andere Art, damit umzugehen – mal eine einzige Frage, mal ein Widerspruch, mal ein Bild.
-      Nie zweimal dasselbe Schema.</div>
-    <div class="row">
-      <button class="btn primary" id="reflexBtn">Reflexion starten</button>
-      <button class="btn" id="promptBtn">Prompt kopieren</button>
-    </div>
-    <div id="reflexion" style="display:none; margin-top:14px">
-      <div class="antwort" id="reflexText"></div>
-      <div class="row">
-        <button class="btn" id="vorlesenBtn">🔊 Vorlesen</button>
-      </div>
-      <textarea id="antwortFeld" style="min-height:64px; margin-top:12px" placeholder="Deine Antwort – Text oder Diktat"></textarea>
-      <div class="row">
-        <button class="btn rec" id="antwortDiktat">🎙 Diktieren</button>
-        <button class="btn primary" id="antwortenBtn">Senden</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="cap" id="woche">Wochenspiegel</div>
-  <div id="erinnerung"></div>
-  <div class="card">
-    <div class="hint" style="margin-top:0">Einmal die Woche ein Blick von oben – vor allem auf deine Runden (morgens, mittags, abends):
-      Was wiederholt sich, welche Muster laufen zwischen Situation, Gefühl und Verhalten, wo passen Sagen und Tun
-      nicht zusammen? Dazu vorsichtige Vermutungen über dich und eine Frage für die Woche – die Runden
-      greifen sie danach auf.</div>
-    <div class="row">
-      <button class="btn primary" id="wocheBtn">Woche anschauen</button>
-      <button class="btn" id="exportBtn">Als Textdatei</button>
-    </div>
-    <div id="wocheErgebnis" style="display:none; margin-top:14px">
-      <div class="antwort" id="wocheText"></div>
+    <div class="card kasten" id="nachfrage" hidden></div>
+    <div class="card kasten" id="fund" hidden></div>
+    <div class="card kasten" id="letztes" hidden></div>
+    <button class="btn voll" id="spiegelAuf" hidden></button>
+    <div class="card" id="wocheErgebnis" hidden>
+      <div id="wocheKarten"></div>
+      <details id="wocheLang"><summary>Ganzer Text</summary><div class="antwort" id="wocheText"></div></details>
       <div class="row">
         <button class="btn" id="wocheVorlesenBtn">🔊 Vorlesen</button>
-        <button class="btn" id="lernenBtn">Als Erkenntnis merken</button>
+        <button class="btn" id="wocheZu">Zuklappen</button>
       </div>
     </div>
+
+    <details id="mehr">
+      <summary>Mehr</summary>
+
+      <div class="cap">Heute</div>
+      <div id="heuteListe"></div>
+      <button class="btn voll" id="abendNachholen" hidden>🌙 Abendrunde von gestern nachholen</button>
+
+      <div class="cap">Frühere Tage</div>
+      <div id="frueher"></div>
+
+      <div class="cap">Reden und klären</div>
+      <div class="reihe3">
+        <a class="btn" id="tagBtn" href="klaeren.html?tag=1">💬<span>Tag bereden</span></a>
+        <a class="btn" id="klaerBtn" href="klaeren.html">🫂<span>Klären</span></a>
+        <a class="btn" href="gefuehl.html">🫀<span>Gefühls-Check</span></a>
+      </div>
+      <div class="hint" id="klaerHinweis"></div>
+      <details class="card" id="reflexKasten" style="margin-top:10px">
+        <summary>Gemeinsam nachdenken</summary>
+        <div class="row">
+          <button class="btn" id="reflexBtn">Reflexion starten</button>
+          <button class="btn" id="promptBtn">Prompt kopieren</button>
+        </div>
+        <div id="reflexion" style="display:none; margin-top:14px">
+          <div class="antwort" id="reflexText"></div>
+          <div class="row"><button class="btn" id="vorlesenBtn">🔊 Vorlesen</button></div>
+          <textarea id="antwortFeld" style="min-height:64px; margin-top:12px" placeholder="Deine Antwort – Text oder Diktat"></textarea>
+          <div class="row">
+            <button class="btn rec" id="antwortDiktat">🎙 Diktieren</button>
+            <button class="btn primary" id="antwortenBtn">Senden</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="cap" id="woche">Wochenspiegel</div>
+      <div class="hint" id="erinnerung" style="margin:0 0 8px"></div>
+      <div class="row" style="margin-top:0">
+        <button class="btn" id="wocheBtn">Woche anschauen</button>
+        <button class="btn" id="exportBtn">Als Textdatei</button>
+      </div>
+
+      <div class="cap">Was ich gelernt habe</div>
+      <div id="erkenntnisse"></div>
+
+      <div class="cap" id="faedenCap" style="display:none">Offene Fragen der App</div>
+      <div id="faedenListe"></div>
+
+      <button class="btn voll" id="abendAuto"></button>
+      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 81 · Stand 27.12.2026</div>
+    </details>
   </div>
-
-  <div class="cap">Was ich gelernt habe</div>
-  <div id="erkenntnisse"></div>
-
-  <div class="cap">Frühere Tage</div>
-  <div id="frueher"></div>
-  <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 52 · Stand 20.11.2026</div>
 </div>
 
 <script src="sync.js?v=3"></script>
-<script src="shared.js?v=36"></script>
+<script src="shared.js?v=37"></script>
+<script src="runde-kern.js?v=1"></script>
 <script>
 "use strict";
 
@@ -245,12 +271,15 @@ async function speichern(eintrag) {
 async function sichern() {
   const text = $("notiz").value.trim();
   if (!text) { $("hinweis").textContent = "Erst etwas schreiben oder diktieren."; return; }
-  try { await speichern({ art: "text", text }); }
+  /* Worauf er geantwortet hat (Frage aus der Meditation oder vom Fundstück), bleibt beim Eintrag stehen */
+  const frage = anlass();
+  try { await speichern(frage ? { art: "text", text: "❓ " + frage + "\n→ " + text, frage } : { art: "text", text }); }
   catch { $("hinweis").textContent = "Konnte nicht speichern – der Text bleibt im Feld."; return; }
   $("notiz").value = "";
   localStorage.removeItem(ENTWURF_NOTIZ);
-  $("hinweis").textContent = "";
-  zeigeHeute();
+  setzeAnlass("");
+  $("hinweis").textContent = "Gespeichert ✓";
+  zeigeHeute(); zeigeFrueher();
 }
 
 $("bildInput").addEventListener("change", async e => {
@@ -301,7 +330,7 @@ function zeichne(ziel, liste) {
       if (!confirm("Eintrag wirklich löschen?")) return;    /* gleicher Stil wie die übrigen Rückfragen (prompt/alert) */
       await dbTx("journal", "readwrite", s => s.delete(e.id));
       if (window.atemSync) atemSync.weg("j", e.id);        /* auch auf den anderen Geräten löschen */
-      zeigeHeute(); zeigeFrueher();
+      zeigeHeute(); zeigeFrueher(); zeigeStart();
     });
     k.append(zeit, txt, weg);
     ziel.appendChild(k);
@@ -313,29 +342,33 @@ async function zeigeHeute() {
   zeichne($("heuteListe"), alle.filter(e => e.datum === heute()));
 }
 
+let fruehereAnzahl = 14;
 async function zeigeFrueher() {
   const alle = await alleEintraege();
   const andere = alle.filter(e => e.datum !== heute());
   const ziel = $("frueher");
+  const offeneTage = new Set([...ziel.querySelectorAll("details[open]")].map(d => d.dataset.tag));
   ziel.innerHTML = "";
   if (!andere.length) { ziel.innerHTML = '<div class="hint">Noch keine älteren Tage.</div>'; return; }
-  const tage = [...new Set(andere.map(e => e.datum))].sort().reverse().slice(0, 14);
-  for (const tag of tage) {
-    const k = document.createElement("div");
-    k.className = "card";
-    k.style.cursor = "pointer";
-    const n = andere.filter(e => e.datum === tag).length;
-    const kl = andere.some(e => e.datum === tag && e.art === "klaerung") ? " · 🫂 Klärung" : "";
-    k.innerHTML = `<div class="txt"><strong>${escHtml(tag)}</strong> · ${n} ${n === 1 ? "Eintrag" : "Einträge"}${kl}</div>`;
-    k.addEventListener("click", () => {
-      const offen = k.querySelector(".details");
-      if (offen) { offen.remove(); return; }
-      const d = document.createElement("div");
-      d.className = "details"; d.style.marginTop = "10px";
-      zeichne(d, andere.filter(e => e.datum === tag));
-      k.appendChild(d);
-    });
+  const tage = [...new Set(andere.map(e => e.datum))].sort().reverse();
+  for (const tag of tage.slice(0, fruehereAnzahl)) {
+    const liste = andere.filter(e => e.datum === tag);
+    const k = document.createElement("details");
+    k.className = "card tag"; k.dataset.tag = tag;
+    const name = new Date(tag + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric", year: "2-digit" });
+    const titel = window.RundeKern.tagesZeile(liste);
+    k.innerHTML = `<summary><div class="mit-marke" style="margin:0 0 2px">${escHtml(name)} · ${liste.length}</div>`
+      + `<div class="txt">${escHtml(titel || (liste.length === 1 ? "1 Eintrag" : liste.length + " Einträge"))}</div></summary><div class="details"></div>`;
+    const fuellen = () => { if (k.open) zeichne(k.querySelector(".details"), [...liste]); };
+    k.addEventListener("toggle", fuellen);
     ziel.appendChild(k);
+    if (offeneTage.has(tag)) k.open = true;
+  }
+  if (tage.length > fruehereAnzahl) {
+    const m = document.createElement("button");
+    m.className = "btn voll"; m.textContent = "Mehr laden";
+    m.addEventListener("click", () => { fruehereAnzahl += 30; zeigeFrueher(); });
+    ziel.appendChild(m);
   }
 }
 
@@ -492,27 +525,6 @@ async function abholen() {
   if (r) await nimmAntwort(r, r.info);
 }
 
-/* Ein Impuls, der aus den letzten Tagen entsteht – nicht aus einer Liste */
-async function impuls() {
-  const fertig = warteAnzeige($("impulsBtn"), "Denkt nach …");
-  const alle = await alleEintraege();
-  const letzte = alle.filter(e => e.zeit >= Date.now() - 5 * 864e5).sort((a, b) => a.zeit - b.zeit)
-    .map(e => e.datum + " " + uhrzeit(e.zeit) + " — " + (e.text || "[" + e.art + "]")).join("\n");
-  const r = await frageKI(
-    `Du gibst {{NAME}} einen Schreibimpuls fürs Journal. Er will keine Standardfragen
-     wie „Wofür bist du dankbar?". Der Impuls muss aus SEINEM Material entstehen: greif etwas
-     Konkretes aus den letzten Tagen auf, das noch offen wirkt, sich wiederholt oder überrascht hat.
-     Er darf schräg, spielerisch oder unbequem sein – aber nie beliebig.
-     Antworte mit ein bis zwei Sätzen. Kein Vorspann, keine Anführungszeichen.` + formenHinweis(),
-    kontextBlock(erkenntnisse().slice(0, 4)) +
-    (letzte ? "Letzte Tage:\n" + letzte : "Noch keine Einträge – gib einen Impuls, der beim Anfangen hilft."));
-  fertig("✨ Impuls");
-  if (r.fehler) { zeigeFehler(r); return; }
-  $("impulsText").textContent = r.text;
-  $("impulsText").style.display = "block";
-  $("notiz").focus();
-}
-
 async function antworten() {
   const a = $("antwortFeld").value.trim();
   if (a.length < 2) { $("antwortFeld").focus(); return; }
@@ -534,13 +546,110 @@ async function antworten() {
   await nimmAntwort(r, info);
 }
 
+/* ---------- Ruhige Startansicht: frei erzählen, Wenn-dann, Fundstück, Mitnehmsel ---------- */
+const ANLASS = "atemfunk_journal_anlass", FUND_ZU = "atemfunk_journal_fund_zu";
+const anlass = () => store.get(ANLASS, "");
+function setzeAnlass(frage) {
+  store.set(ANLASS, frage);
+  $("impulsText").textContent = frage;
+  $("impulsText").hidden = !frage;
+}
+function zeigeFrei(an = true) {
+  $("freiKarte").hidden = !an;
+  $("freiAuf").setAttribute("aria-expanded", an);
+}
+
+async function zeigeStart() {
+  const alle = await alleEintraege();
+  const K = window.RundeKern, jetzt = Date.now();
+
+  /* 1) Sein Wenn-dann von gestern: hat es geklappt? Nach drei Tagen verfällt die Frage still */
+  const offen = K.offenesWennDann(alle, abendTag(), abendTag, jetzt);
+  const n = $("nachfrage");
+  n.hidden = !offen;
+  if (offen) {
+    n.innerHTML = `<div class="mit-marke">Dein Vorhaben</div><div class="frage">${escHtml(offen.runde.wennDann)}</div>
+      <div class="row"><button class="btn" data-s="geklappt">Geklappt</button><button class="btn" data-s="noe">Nö</button>
+      <button class="btn" data-s="kam">Kam nicht vor</button></div>`;
+    n.querySelectorAll("[data-s]").forEach(k => k.addEventListener("click", async () => {
+      await speichern(K.mitStatus(offen, k.dataset.s));
+      await zeigeStart(); zeigeHeute(); zeigeFrueher();
+    }));
+  }
+
+  /* 2) Fundstück: ab und zu (jeden dritten Tag), nie zusammen mit der Nachfrage */
+  const f = $("fund");
+  const tagNr = Math.round(Date.parse(abendTag() + "T12:00:00Z") / 864e5);
+  if (offen || tagNr % 3 || store.get(FUND_ZU, "") === abendTag()) f.hidden = true;
+  else if (f.hidden) {
+    const x = K.fundstueck(alle, jetzt);
+    f.hidden = !x;
+    if (x) {
+      const frage = K.alterText(x.e.zeit, jetzt) + " hast du gesagt: „" + x.satz + "“ – und heute?";
+      f.innerHTML = `<div class="mit-marke">${escHtml(K.alterText(x.e.zeit, jetzt))} hast du gesagt</div>
+        <div class="frage">„${escHtml(x.satz)}“</div><div class="hint" style="margin-top:4px">Und heute?</div>
+        <div class="row"><button class="btn primary" data-f="ja">Antworten</button><button class="btn" data-f="zu">Weiter</button>
+        <button class="leise" data-f="nie">Nicht mehr zeigen</button></div>`;
+      f.querySelectorAll("[data-f]").forEach(k => k.addEventListener("click", async () => {
+        store.set(FUND_ZU, abendTag());
+        f.hidden = true;
+        if (k.dataset.f === "ja") { setzeAnlass(frage); zeigeFrei(); $("diktatBtn").scrollIntoView({ block: "center" }); }
+        if (k.dataset.f === "nie") await speichern({ ...x.e, fundstueckAus: true });
+      }));
+    }
+  }
+
+  /* 3) Das letzte Mitnehmsel */
+  const m = alle.filter(e => e.runde && e.runde.mitnehmsel).sort((a, b) => b.zeit - a.zeit)[0];
+  $("letztes").hidden = !m;
+  if (m) $("letztes").innerHTML = `<div class="mit-marke">Zuletzt mitgenommen</div><div class="frage">${escHtml(m.runde.mitnehmsel)}</div>`;
+
+  /* 4) Wochenspiegel: nur melden, wenn es etwas zu tun gibt */
+  const sp = letzterSpiegelEintrag(alle);
+  const knopf = $("spiegelAuf");
+  const karten = sp && jetzt - sp.zeit < 7 * 864e5 ? K.vermutungen(sp.text) : [];
+  const unbeurteilt = karten.some((v, i) => !(sp.urteile || {})[i]);
+  const genug = alle.filter(e => jetzt - e.zeit < 8 * 864e5 && !SPIEGEL_EINTRAG.test(e.text || "")).length >= 3;
+  knopf.dataset.neu = unbeurteilt ? "" : "1";
+  knopf.textContent = unbeurteilt ? "🪞 Trifft oder Quatsch? Deine Karten" : "🪞 Deine Woche in 3 Karten";
+  knopf.hidden = !$("wocheErgebnis").hidden || !(unbeurteilt || (genug && (!sp || jetzt - sp.zeit >= 7 * 864e5)));
+}
+const letzterSpiegelEintrag = alle =>
+  alle.filter(e => SPIEGEL_EINTRAG.test(e.text || "")).sort((a, b) => b.zeit - a.zeit)[0] || null;
+
+/* Karten zum Durchtippen: „Trifft“ wird zur Erkenntnis, „Quatsch“ verfolgt die App nicht weiter */
+async function zeichneKarten() {
+  const K = window.RundeKern, sp = letzterSpiegelEintrag(await alleEintraege());
+  const ziel = $("wocheKarten");
+  const text = $("wocheErgebnis").dataset.text || "";
+  const karten = K.vermutungen(text), frage = K.wochenFrage(text);
+  const urteile = (sp && sp.urteile) || {};
+  ziel.innerHTML = karten.map((v, i) => `<div class="urteil card"><div class="frage">${escHtml(v)}</div>
+      <div class="row"><button class="btn" data-i="${i}" data-u="trifft" aria-pressed="${urteile[i] === "trifft"}">Trifft</button>
+      <button class="btn" data-i="${i}" data-u="quatsch" aria-pressed="${urteile[i] === "quatsch"}">Quatsch</button></div></div>`).join("")
+    + (frage ? `<div class="hint ok" style="font-size:14px">Für die Woche: ${escHtml(frage)}</div>` : "");
+  $("wocheLang").open = !karten.length;
+  ziel.querySelectorAll("[data-u]").forEach(k => k.addEventListener("click", async () => {
+    if (!sp) return;
+    const i = +k.dataset.i, u = k.dataset.u;
+    await speichern({ ...sp, urteile: { ...urteile, [i]: u } });
+    const satz = karten[i];
+    let liste = erkenntnisse();
+    const da = liste.find(e => e.text === satz);
+    if (u === "trifft" && !da) liste.unshift({ datum: heute(), text: satz });
+    if (u === "quatsch" && da) { liste = liste.filter(e => e !== da); if (window.atemSync) atemSync.wegItem("lernen", da); }
+    store.setJSON("atemfunk_lernen", liste.slice(0, 60));
+    zeigeErkenntnisse(); zeichneKarten();
+  }));
+}
+
 /* ---------- Klären: angefangene Klärung wiederaufnehmen ---------- */
 function zeigeKlaerKarte() {
   const t = store.getJSON("atemfunk_tag", null);
-  if (t && t.v === 1 && ["einfuegen", "vorschau"].includes(t.schritt)) $("tagBtn").textContent = "💬 Tagesgespräch fortsetzen";
+  if (t && t.v === 1 && ["einfuegen", "vorschau"].includes(t.schritt)) $("tagBtn").lastElementChild.textContent = "Weiterreden";
   const d = store.getJSON("atemfunk_klaeren", null);
   const offen = d && d.v === 1 && d.schritt && d.schritt !== "fertig" && ((d.text || "").trim() || d.schritt !== "start");
-  $("klaerBtn").textContent = offen ? "🫂 Klärung fortsetzen" : "🫂 Etwas klären";
+  $("klaerBtn").lastElementChild.textContent = offen ? "Weiter klären" : "Klären";
   if (offen) {
     const tag = d.start ? new Date(d.start).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" }).replace(/\.$/, "") + "." : "";
     $("klaerHinweis").textContent = (tag ? "Angefangen am " + tag + " " : "") + "Dein Entwurf liegt noch bereit, genau wie du ihn verlassen hast.";
@@ -552,7 +661,7 @@ function erkenntnisse() { return store.getJSON("atemfunk_lernen", []); }
 function zeigeErkenntnisse() {
   const liste = erkenntnisse();
   const ziel = $("erkenntnisse");
-  ziel.innerHTML = liste.length ? "" : '<div class="hint">Noch nichts gemerkt. Nach dem ersten Wochenspiegel sammelt sich hier, was du über dich lernst.</div>';
+  ziel.innerHTML = liste.length ? "" : '<div class="hint">Noch nichts. „Trifft“ auf einer Wochenkarte landet hier.</div>';
   liste.forEach(e => {
     const k = document.createElement("div");
     k.className = "card eintrag";
@@ -607,11 +716,11 @@ kein Tagebuch-Echo. {{NAME}} hasst Kitsch, Floskeln und Küchenpsychologie.
 
 Du bekommst:
 – seine geführten Runden der Woche (🌙 Abendrunden, ☀️ Morgenrunden, 🌤 Zwischenhalte): Fragen und seine Antworten.
-  Nur die Antworten nach „→“ und die Zeilen „Kurz gesagt“ sind seine Worte bzw. Zusammenfassungen davon – die Fragen
-  nicht. Das ist dein wichtigstes Material. Spannend ist auch der Abgleich: Was er sich morgens vornimmt
+  Nur die Antworten nach „→“ und die Zeilen „Wenn-dann“, „Mitnehmsel“ und „Kurz gesagt“ sind seine Worte bzw.
+  Zusammenfassungen davon – die Fragen nicht. Das ist dein wichtigstes Material. Spannend ist auch der Abgleich: Was er sich morgens vornimmt
   („Fokus für heute“) und was er abends erzählt.
 – seine übrigen Journal-Einträge der Woche,
-– frühere Wochenspiegel (falls vorhanden) mit den Vermutungen von damals,
+– frühere Wochenspiegel (falls vorhanden) mit den Vermutungen von damals und seinem Urteil dazu,
 – sein Profil, offene Fäden und gemerkte Erkenntnisse.
 
 Haltung: genau, neugierig, wohlwollend-direkt. Keine Diagnosen, keine Etiketten (auch keine Störungsbilder),
@@ -619,42 +728,18 @@ kein Lob, kein Pathos, keine Ratschlagslisten, keine Moral. Belege jede Aussage 
 kurze Zitate in „…“ mit Wochentag (z. B. Di: „…“). Was sich nicht belegen lässt, lässt du weg. Ist die Woche
 dünn (wenige Einträge), schreib kürzer und sag offen, dass die Grundlage schmal ist. Per Du, auf Deutsch.
 
-Aufbau – Überschriften genau so; einen Abschnitt ohne belegbaren Inhalt lässt du weg:
+Du lieferst drei Karten, die er einzeln mit „Trifft“ oder „Quatsch“ beantwortet. Er liest ungern lange Texte.
 
-## Was sich wiederholt
-Zwei bis drei Themen, die mehrmals auftauchen – je ein Satz plus Beleg.
+Aufbau – genau so, nichts davor und nichts dazwischen:
 
-## Muster
-Ein bis zwei Abläufe der Form Situation → Gedanke/Gefühl → Verhalten → Folge, so konkret, dass er sie beim
-nächsten Mal im Moment wiedererkennt.
+Vermutung: <erste Karte: etwas, das sich diese Woche wiederholt hat>
+Vermutung: <zweite Karte: ein Muster Situation → Gefühl → Verhalten, das er im Moment wiedererkennen kann>
+Vermutung: <dritte Karte: etwas, das er vielleicht nicht sieht, oder wo Sagen und Tun auseinandergehen>
+Frage für die Woche: <EINE kurze, offene Frage, die er mit sich tragen kann – keine Hausaufgabe, keine Floskel>
 
-## Gesagt und getan
-Wo passen, was er sagt, will oder sich vornimmt, und was er tatsächlich tut, nicht zusammen – oder überraschend
-gut? Ohne Vorwurf.
-
-## Was dir wichtig zu sein scheint
-Werte, die durchscheinen – abgeleitet aus dem, wofür er Mühe aufwendet, worüber er sich ärgert, worauf er stolz ist.
-
-## Was du vielleicht nicht siehst
-Ein blinder Fleck: etwas, das in seinen Worten steckt, das er aber selbst nicht benennt. Behutsam.
-
-## Gegenüber den Vorwochen
-Nur wenn frühere Wochenspiegel vorliegen: Was hat sich verändert, was ist geblieben? Geh auf die Vermutungen von
-damals ein – eher bestätigt, eher widerlegt oder noch offen, jeweils mit Beleg.
-
-## Mir fällt auf
-Ein bis zwei Vermutungen über ihn: vorsichtig formuliert, überprüfbar, je mit Beleg. Jede auf eine eigene Zeile,
-die mit „Vermutung: “ beginnt, etwa so (nur das Format):
-Vermutung: Du wirst ruhiger, sobald der Vormittag eine feste Form hat – Mi: „…“, Fr: „…“.
-
-## Erkenntnis
-Erkenntnis: <ein Satz zum Merken, konkret, möglichst in seinen Worten>
-
-## Frage für die Woche
-Frage für die Woche: <EINE kurze, offene Frage, die er die Woche über mit sich tragen kann – keine Hausaufgabe,
-keine Floskel, gern an eine Vermutung angelehnt>
-
-Beginne direkt mit der ersten Überschrift, ohne Titelzeile. Höchstens 450 Wörter.` + META_AUFTRAG;
+Jede Vermutung: eine einzige Zeile, per Du, höchstens 35 Wörter, vorsichtig und widerlegbar formuliert, mit einem
+kurzen Beleg in seinen Worten samt Wochentag (Di: „…“). Gern trocken und mit Witz. Gibt das Material keine dritte
+Karte her, lass sie weg. Frühere Karten mit „Quatsch“ nicht wieder bringen.` + META_AUFTRAG;
 
 /* Wochenspiegel-Einträge (früher „Wochenrückblick“) – gehen nicht als Tagebuch, sondern als „frühere Spiegel“ mit */
 const SPIEGEL_EINTRAG = /^(🪞\s*)?(Wochenspiegel|Wochenrückblick)\b/;
@@ -681,13 +766,16 @@ async function wocheAnschauen() {
   const teile = [kontextBlock(erkenntnisse().slice(0, 6)) + "Heute ist " + new Date().toLocaleDateString("de-DE",
     { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "."];
   teile.push(abende.length ? "GEFÜHRTE RUNDEN DER WOCHE (" + abende.length + "):\n\n"
-    + abende.map(e => "[" + tag(e) + ", " + uhrzeit(e.zeit) + "]\n" + e.text).join("\n\n")
+    + abende.map(e => "[" + tag(e) + ", " + uhrzeit(e.zeit) + "]\n" + window.RundeKern.fadenKlar(e.text)).join("\n\n")
     : "GEFÜHRTE RUNDEN DER WOCHE: keine.");
   const sonstText = Object.entries(sonst).map(([d, z]) => d + "\n" + z.join("\n")).join("\n\n");
   teile.push("ÜBRIGE EINTRÄGE DER WOCHE:\n" + (sonstText || "keine"));
   const frueher = spiegel.filter(e => e.zeit < Date.now() - 3 * 864e5).slice(0, 3);
   if (frueher.length) teile.push("FRÜHERE WOCHENSPIEGEL (neuester zuerst):\n\n"
-    + frueher.map(e => "[" + e.datum + "]\n" + e.text.slice(0, 2500)).join("\n\n"));
+    + frueher.map(e => "[" + e.datum + "]\n" + e.text.slice(0, 2500)
+      + window.RundeKern.vermutungen(e.text).map((v, i) => (e.urteile || {})[i]
+          ? "\nSein Urteil zu Vermutung " + (i + 1) + ": " + ((e.urteile || {})[i] === "trifft" ? "Trifft" : "Quatsch") : "").join(""))
+    .join("\n\n"));
   let text = teile.join("\n\n");
   if (text.length > 40000) text = text.slice(0, 40000) + "\n…";
   const info = { art: "woche" };
@@ -703,39 +791,28 @@ async function zeigeWoche(roh, neu) {
   const sichtbarW = (neu ? verarbeiteAntwort(roh).text : roh)
     .replace(/^\s*(#+\s*)?(🪞\s*)?(\*\*)?(Wochenspiegel|Wochenrückblick)\b[^\n]*\n+/, "").trim();
   $("wocheText").innerHTML = alsHtml(sichtbarW);
-  $("wocheErgebnis").style.display = "block";
+  $("wocheErgebnis").hidden = false;
+  $("spiegelAuf").hidden = true;
   $("wocheErgebnis").dataset.text = sichtbarW;
-  if (!neu) return;
+  if (!neu) return zeichneKarten();
   store.setJSON(WOCHE, { datum: heute(), text: sichtbarW });
   zeigeFaeden();
   store.set("atemfunk_letzter_rueckblick", heute());
   await speichern({ art: "text", text: "🪞 Wochenspiegel\n\n" + sichtbarW });
-  zeigeHeute(); zeigeErinnerung();
-  if (window.abendSpiegelNeu) window.abendSpiegelNeu();   /* Frage der Woche in der Abendrunde zeigen */
-}
-
-function merkeErkenntnis() {
-  const text = $("wocheErgebnis").dataset.text || "";
-  const treffer = text.match(/ERKENNTNIS:\s*(.+)/i);
-  const satz = (treffer ? treffer[1] : prompt("Was willst du dir merken?") || "").trim();
-  if (!satz) return;
-  const liste = erkenntnisse();
-  liste.unshift({ datum: heute(), text: satz });
-  store.setJSON("atemfunk_lernen", liste.slice(0, 60));
-  zeigeErkenntnisse();
-  $("lernenBtn").textContent = "✓ gemerkt";
-  setTimeout(() => { $("lernenBtn").textContent = "Als Erkenntnis merken"; }, 2000);
+  zeigeHeute(); zeigeErinnerung(); zeichneKarten();
 }
 
 function zeigeErinnerung() {
   const letzter = store.get("atemfunk_letzter_rueckblick", "");
-  const ziel = $("erinnerung");
-  if (!letzter) { ziel.innerHTML = ""; return; }
-  const tage = Math.floor((Date.now() - new Date(letzter + "T12:00:00").getTime()) / 864e5);
-  ziel.innerHTML = tage >= 7
-    ? `<div class="card" style="border-color:rgba(216,196,143,0.4)"><div class="txt ok">
-       Dein letzter Wochenspiegel ist ${tage} Tage her. Guter Moment dafür.</div></div>`
-    : `<div class="hint" style="margin:0 0 10px">Letzter Wochenspiegel: ${letzter}</div>`;
+  $("erinnerung").textContent = letzter ? "Zuletzt: " + new Date(letzter + "T12:00:00").toLocaleDateString("de-DE", { day: "numeric", month: "long" }) : "";
+}
+
+/* Gespeicherten Spiegel zeigen oder einen neuen holen */
+async function oeffneSpiegel(neu) {
+  const sp = letzterSpiegelEintrag(await alleEintraege());
+  $("mehr").open = false;
+  if (sp && !neu) await zeigeWoche(sp.text.replace(/^(🪞\s*)?(Wochenspiegel|Wochenrückblick)[^\n]*\n+/, ""), false);
+  else await wocheAnschauen();
 }
 
 /* ---------- Export als Textdatei ---------- */
@@ -765,17 +842,24 @@ async function exportieren() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  diktat($("notiz"), $("diktatBtn"));
-  $("wocheBtn").addEventListener("click", wocheAnschauen);
+  diktat($("notiz"), $("diktatBtn"), { label: "🎙 Sprechen" });
+  $("freiAuf").addEventListener("click", () => zeigeFrei($("freiKarte").hidden));
+  setzeAnlass(anlass());
+  $("spiegelAuf").addEventListener("click", () => oeffneSpiegel($("spiegelAuf").dataset.neu === "1"));
+  $("wocheZu").addEventListener("click", () => { $("wocheErgebnis").hidden = true; vorleseStopp(); zeigeStart(); });
+  $("wocheBtn").addEventListener("click", async () => {
+    /* ein Spiegel dieser Woche liegt schon da: zeigen statt neu rechnen */
+    const sp = letzterSpiegelEintrag(await alleEintraege());
+    oeffneSpiegel(!sp || Date.now() - sp.zeit > 5 * 864e5);
+  });
   $("exportBtn").addEventListener("click", exportieren);
-  $("lernenBtn").addEventListener("click", merkeErkenntnis);
   $("wocheVorlesenBtn").addEventListener("click", () =>
     vorlesen($("wocheErgebnis").dataset.text || "", $("wocheVorlesenBtn")));
   /* Aus der Meditation mitgebrachte Frage übernehmen */
   const mit = new URLSearchParams(location.search).get("frage");
   if (mit) {
-    $("impulsText").textContent = "„" + mit + "“";
-    $("impulsText").style.display = "block";
+    setzeAnlass(mit);
+    zeigeFrei();
     $("notiz").focus();
     history.replaceState(null, "", "journal.html");
   }
@@ -783,16 +867,15 @@ document.addEventListener("DOMContentLoaded", async () => {
      wenn der letzte älter als 5 Tage ist */
   if (new URLSearchParams(location.search).has("woche")) {
     history.replaceState(null, "", "journal.html");
-    setTimeout(() => $("woche").scrollIntoView({ block: "start" }), 150);
+    setTimeout(() => $("spiegelAuf").scrollIntoView({ block: "start" }), 150);
     const letzter = store.get("atemfunk_letzter_rueckblick", "");
     const alt = !letzter || Date.now() - new Date(letzter + "T12:00:00").getTime() > 5 * 864e5;
-    if (alt && !store.getJSON(OFFEN, null)) setTimeout(wocheAnschauen, 400);
+    if (!store.getJSON(OFFEN, null)) setTimeout(() => oeffneSpiegel(alt), 400);
   }
   zeigeErkenntnisse(); zeigeErinnerung(); zeigeFaeden();
   $("tonBtn").addEventListener("click", tonStart);
   $("sichernBtn").addEventListener("click", sichern);
   $("reflexBtn").addEventListener("click", reflektieren);
-  $("impulsBtn").addEventListener("click", impuls);
   $("antwortenBtn").addEventListener("click", antworten);
   diktat($("antwortFeld"), $("antwortDiktat"));
   $("vorlesenBtn").addEventListener("click", () => vorlesen(letzteReflexAntwort(), $("vorlesenBtn")));
@@ -801,9 +884,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   /* Zurückholen, was vor dem Reiterwechsel da war */
   zeigeGespraech(gespraech());
+  if (gespraech()) $("reflexKasten").open = true;
   const w = store.getJSON(WOCHE, null);
-  if (w && w.datum === heute()) zeigeWoche(w.text, false);
   if (!$("notiz").value) $("notiz").value = store.get(ENTWURF_NOTIZ, "");
+  if ($("notiz").value) zeigeFrei();
   $("antwortFeld").value = store.get(ENTWURF_ANTWORT, "");
   const entwuerfeSichern = () => {
     store.set(ENTWURF_NOTIZ, $("notiz").value);
@@ -815,11 +899,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   window.addEventListener("pageshow", ev => { if (ev.persisted) abholen(); });
   abholen();
 
-  zeigeHeute(); zeigeFrueher(); zeigeKlaerKarte();
+  zeigeHeute(); zeigeFrueher(); zeigeKlaerKarte(); zeigeStart();
   window.addEventListener("pageshow", zeigeKlaerKarte);
   /* Neues von anderen Geräten/Home-Symbolen */
   window.addEventListener("atemfunk-sync", () => {
-    zeigeHeute(); zeigeFrueher(); zeigeErkenntnisse(); zeigeFaeden(); zeigeErinnerung();
+    zeigeHeute(); zeigeFrueher(); zeigeErkenntnisse(); zeigeFaeden(); zeigeErinnerung(); zeigeStart();
   });
 });
 
@@ -828,7 +912,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 if ("serviceWorker" in navigator && location.protocol === "https:")
   navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
-<script src="abend.js?v=5"></script>
+<script src="abend.js?v=6"></script>
 <!-- Pushfunk: Push-Empfang mit dem Atemfunk-Symbol; eigener Service Worker sw.js bindet pushfunk-push.js ein -->
 <script src="https://pushfunk.46-225-133-113.sslip.io/pushfunk.js" data-app="atemfunk" data-name="Atemfunk" data-sw="vorhanden" defer></script>
 </body>
