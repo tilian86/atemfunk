@@ -123,6 +123,10 @@
   .runter .dur .lbl { color: var(--gold); }
   .runter.innehalten .dur { flex: 1 1 20%; }   /* Platz für vier Längen */
   /* Akut (Notbremse, Panik): seit Version 65 unter „Geführt“ und zurückhaltend, nur das Etikett leicht koralle */
+  .runter.anlass { flex-wrap: wrap; }
+  .runter.anlass .dur { flex: 1 1 45%; padding-left: 8px; padding-right: 8px; }   /* Für jetzt: zwei mal zwei Kacheln mit Namen */
+  .anlass-name { margin-top: 9px; font-size: 15px; color: var(--ink); }
+  .anlass-klein { margin-top: 2px; font-size: 12px; color: var(--ink-dim); }
   .runter.akut .dur { border-color: rgba(255,255,255,0.09); background: rgba(255,255,255,0.04); padding: 14px 0 11px; }
   .runter.akut .dur .num { font-size: 18px; font-weight: 300; }
   .runter.akut .dur .lbl { color: #e8a08c; opacity: 0.85; }
@@ -374,6 +378,7 @@
     <div class="rhy" role="radio" tabindex="0" data-wahl="staerken">Stärken<small>freundlich zu dir</small></div>
     <div class="rhy" role="radio" tabindex="0" data-wahl="nebenbei">Nebenbei<small>Zähneputzen, Abspülen</small></div>
     <div class="rhy" role="radio" tabindex="0" data-wahl="auto">🚗 Im Auto<small>achtsam fahren</small></div>
+    <div class="rhy" role="radio" tabindex="0" data-wahl="anlass">Für jetzt<small>anfangen, abschalten</small></div>
     <div class="rhy" role="radio" tabindex="0" data-wahl="flex">Nach Wahl<small>Thema + Länge</small></div>
   </div>
   <!-- Stimme (seit Version 69 hier statt in den Einstellungen, Florian 05.11.2026: „präsenter“); Zen + Ela aus seiner Hörprobe -->
@@ -492,6 +497,18 @@
       <div class="dur" role="button" tabindex="0" data-prog="auto-20" data-min="20" aria-label="Im Auto, 20 Minuten"><div class="num">20</div><div class="lbl">Minuten</div></div>
     </div>
     <div class="runter-hinweis">Augen auf der Straße, der Verkehr geht vor · vor dem Losfahren starten, dann das Handy liegen lassen · Sitz, lockere Hände, Schultern, Hören, weiter Blick, Abstand, rote Ampel zum Ausatmen · ohne Hintergrund · bei Müdigkeit: Pause statt Meditation</div>
+  </div>
+
+  <!-- Für jetzt: tools/anlass_bauen.py, alle vier Stimmen, Version 82 (Florian 29.12.2026: „noch ein paar gute, fertige Meditationen“).
+       Jede Länge ist eine eigene Meditation, darum steht der Name auf der Kachel (data-name, auch für den Gast-Einstieg). -->
+  <div class="artgruppe" data-gruppe="anlass" hidden>
+    <div class="runter innehalten anlass">
+      <div class="dur" role="button" tabindex="0" data-prog="anlass-3" data-min="3" data-name="Anfangen" aria-label="Anfangen, 3 Minuten"><div class="num">3</div><div class="lbl">Minuten</div><div class="anlass-name">Anfangen</div><div class="anlass-klein">bei Aufschieberitis</div></div>
+      <div class="dur" role="button" tabindex="0" data-prog="anlass-5" data-min="5" data-name="Vor dem Termin" aria-label="Vor dem Termin, 5 Minuten"><div class="num">5</div><div class="lbl">Minuten</div><div class="anlass-name">Vor dem Termin</div><div class="anlass-klein">Gespräch, Anruf</div></div>
+      <div class="dur" role="button" tabindex="0" data-prog="anlass-7" data-min="7" data-name="Feierabend" aria-label="Feierabend, 7 Minuten"><div class="num">7</div><div class="lbl">Minuten</div><div class="anlass-name">Feierabend</div><div class="anlass-klein">Kopf frei machen</div></div>
+      <div class="dur" role="button" tabindex="0" data-prog="anlass-10" data-min="10" data-name="Freundlichkeit" aria-label="Freundlichkeit, 10 Minuten"><div class="num">10</div><div class="lbl">Minuten</div><div class="anlass-name">Freundlichkeit</div><div class="anlass-klein">gute Wünsche</div></div>
+    </div>
+    <div class="runter-hinweis">Vier Meditationen für einen bestimmten Moment. Anfangen: der erste Handgriff einer Aufgabe, die du vor dir herschiebst · Vor dem Termin: ruhig werden, erster Satz · Feierabend: Offenes auf morgen legen · Freundlichkeit: die klassische Übung, einfach erklärt</div>
   </div>
 
   <div class="artgruppe" data-gruppe="flex" id="flexBox" hidden>
@@ -687,7 +704,7 @@
       <option value="alle">alle Meditationen</option>
       <option value="sitzen">Sitzen</option><option value="taeglich">Täglich</option><option value="gehen">Gehen</option><option value="zen">Zazen</option>
       <option value="runterkommen">Runterkommen</option><option value="innehalten">Innehalten</option><option value="schlafen">Einschlafen</option>
-      <option value="morgen">Morgen</option><option value="checkin">Körper-Check</option><option value="staerken">Stärken</option><option value="nebenbei">Nebenbei</option><option value="auto">Im Auto</option>
+      <option value="morgen">Morgen</option><option value="checkin">Körper-Check</option><option value="staerken">Stärken</option><option value="nebenbei">Nebenbei</option><option value="auto">Im Auto</option><option value="anlass">Für jetzt</option>
       <option value="flex">Nach Wahl</option><option value="atem">Atemuhr</option><option value="notbremse">Notbremse + Panik</option>
       <option value="gefuehl">Gefühls-Check</option><option value="kraft">Kraftatmung</option>
     </select></label>
@@ -697,7 +714,7 @@
 
   <!-- Version = Nummer aus CACHE "atemfunk-vN" in sw.js – beim Hochzählen hier mitziehen -->
   <!-- padding-bottom: Platz für die feste Navigation, sonst liegt das Ende der Startseite darunter -->
-  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 81<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
+  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 82<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
 
 </div>
 
@@ -1741,6 +1758,8 @@ const PROG_ATEM = {
   "staerken-10": [[0.0, "frei"], [22.5, "ruhig"], [92.5, "frei"]],
   "nebenbei-2": [[0, "frei"]], "nebenbei-5": [[0, "frei"]],
   "auto-5": [[0, "frei"]], "auto-10": [[0, "frei"]], "auto-20": [[0, "frei"]],   /* tools/auto_bauen.py, Augen offen, kein Takt */   /* tools/nebenbei_bauen.py, Augen offen, kein Takt */
+  "anlass-3": [[0.0, "frei"]], "anlass-5": [[0.0, "frei"], [43.0, "ruhig"], [103.0, "frei"]],   /* tools/anlass_bauen.py */
+  "anlass-7": [[0.0, "frei"], [30.5, "ruhig"], [90.5, "frei"]], "anlass-10": [[0.0, "frei"]],
   "notbremse-3": [[0.0, "frei"], [52.0, "seufzer"], [119.5, "frei"], [141.5, "ruhig"], [161.5, "frei"]],
   /* Panik: tools/panik_bauen.py */
   "panik-3": [[0.0, "frei"], [52.5, "ruhig"], [92.5, "frei"]],
@@ -1773,14 +1792,14 @@ const PROG_ATEM = {
    (Version 58, vorher prog/runterkommen-N.mp3), Atemuhr atem -1 = Bella/Eric statt Edge (Version 59,
    vorher atem-N.mp3, tools/atemuhr_bauen.py), Zazen zen -1 (Version 61, nur Bella), Gehen gehen -1 (Version 62, nur Bella) */
 /* Version 69: runterkommen -3, atem/notbremse/panik/gefuehl -2 = alle vier Stimmen (Zen, Ela, Bella, Elion) */
-const PROG_FASSUNG = { innehalten: "-6", taeglich: "-5", sitzen: "-2", runterkommen: "-3", atem: "-2", zen: "-2", gehen: "-2", notbremse: "-2", panik: "-2", gefuehl: "-2", schlafen: "-1", morgen: "-1", checkin: "-1", staerken: "-1", nebenbei: "-2", auto: "-1" };
+const PROG_FASSUNG = { innehalten: "-6", taeglich: "-5", sitzen: "-2", runterkommen: "-3", atem: "-2", zen: "-2", gehen: "-2", notbremse: "-2", panik: "-2", gefuehl: "-2", schlafen: "-1", morgen: "-1", checkin: "-1", staerken: "-1", nebenbei: "-2", auto: "-1", anlass: "-1" };
 /* Tonspur eines festen Programms: liegt im Unterordner der Art, mit Fassung im Namen */
 /* Sitzen gibt es seit Version 69 in drei Varianten (Florian 05.11.2026: „drei, die sich abwechseln“):
    A wie bisher, B „Klang und Raum“, C „Benennen“ – Dateien 10-2.mp3, 10b-2.mp3, 10c-2.mp3 (tools/sitzen_bauen.py --variante).
    Die Quelle heißt dann „sitzen-10b“; 1 Min gibt es nur als A. */
 const progDatei = prog => {
   const art = prog.replace(/-\d+[bc]?$/, "");
-  return stimmeFuer(art) + "prog/" + prog.replace(/^(innehalten|taeglich|sitzen|runterkommen|atem|zen|gehen|notbremse|panik|gefuehl|schlafen|morgen|checkin|staerken|nebenbei|auto)-(\d+)([bc]?)$/, (_, art, n, v) => art + "/" + n + v + PROG_FASSUNG[art]) + ".mp3";
+  return stimmeFuer(art) + "prog/" + prog.replace(/^(innehalten|taeglich|sitzen|runterkommen|atem|zen|gehen|notbremse|panik|gefuehl|schlafen|morgen|checkin|staerken|nebenbei|auto|anlass)-(\d+)([bc]?)$/, (_, art, n, v) => art + "/" + n + v + PROG_FASSUNG[art]) + ".mp3";
 };
 /* Täglich ebenso seit Version 80 (Florian 25.12.2026): A mit Körperreise, B mit viel Stille, C „Gutes bemerken“ (tools/taeglich_bauen.py --variante). */
 const VARIANTEN = ["", "b", "c"];
@@ -1806,6 +1825,7 @@ const PROG_TITEL = { "runterkommen-5": "Runterkommen", "runterkommen-10": "Runte
   "gehen-3": "Gehen", "gehen-5": "Gehen", "gehen-7": "Gehen", "gehen-10": "Gehen",
   "schlafen-10": "Einschlafen", "schlafen-20": "Einschlafen", "morgen-5": "Morgen", "morgen-10": "Morgen",
   "checkin-5": "Körper-Check", "checkin-10": "Körper-Check", "staerken-5": "Stärken", "staerken-10": "Stärken", "nebenbei-2": "Nebenbei", "nebenbei-5": "Nebenbei", "auto-5": "Im Auto", "auto-10": "Im Auto", "auto-20": "Im Auto",
+  "anlass-3": "Anfangen", "anlass-5": "Vor dem Termin", "anlass-7": "Feierabend", "anlass-10": "Freundlichkeit",
   koerperreise: "Körperreise", frei: "Freie Meditation" };
 
 /* Atemzustand der laufenden Sitzung. Mit Atemplan ist die Uhr die Tonspur
@@ -2018,7 +2038,7 @@ async function startSession(min, prog, flexArt, klang) {
     raf: null, endTimer: null, lastLabel: null, lastSecond: -1,
     nextBowlAt: bowlJede, bowlJede,
     rhythm, atemPlan, planTeil: 0,
-    progKulisse: !!prog && /^(innehalten|taeglich|sitzen|zen|gehen|morgen|checkin|staerken|nebenbei|auto)-/.test(prog),   /* Einschlafen: die normale Klangkulisse (Meer/Regen) */   /* eigener Hintergrund (Vögel/Stille/Frequenzen; Gehen immer still) */
+    progKulisse: !!prog && /^(innehalten|taeglich|sitzen|zen|gehen|morgen|checkin|staerken|nebenbei|auto|anlass)-/.test(prog),   /* Einschlafen: die normale Klangkulisse (Meer/Regen) */   /* eigener Hintergrund (Vögel/Stille/Frequenzen; Gehen immer still) */
     ausklang: false,          /* läuft gerade die letzte Atemrunde nach Ablauf? */
   };
   buildBreathRing(session.rhythm);
@@ -2254,7 +2274,7 @@ document.querySelectorAll("[data-prog]").forEach(el => {
 
 /* ---------- Geführt: Art wählen (Version 65) ---------- */
 /* Nur die gewählte Art zeigt ihre Längen und ihre Erklärung; der Hintergrund nur bei den Arten, die ihn nutzen */
-const MIT_HINTERGRUND = ["taeglich", "sitzen", "zen", "innehalten", "morgen", "checkin", "staerken"];
+const MIT_HINTERGRUND = ["taeglich", "sitzen", "zen", "innehalten", "morgen", "checkin", "staerken", "anlass"];
 let artWahl = store.get("atemfunk_artwahl", "sitzen");
 if (!document.querySelector('#artWahl [data-wahl="' + artWahl + '"]')) artWahl = "taeglich";
 function waehleArt(k, merken = true) {
@@ -3014,7 +3034,7 @@ if (IST_GAST) {
     ["sitzen", "Sitzen", "nur beobachten"], ["taeglich", "Täglich", "mit Atemübung"], ["morgen", "Morgen", "wach werden"],
     ["schlafen", "Einschlafen", "im Liegen"], ["innehalten", "Innehalten", "sanft"], ["runterkommen", "Runterkommen", "nach Stress"],
     ["checkin", "Körper-Check", "wie geht's mir?"], ["staerken", "Stärken", "freundlich zu dir"], ["gehen", "Gehen", "spazieren"],
-    ["nebenbei", "Nebenbei", "Zähneputzen, Abspülen"], ["auto", "Im Auto", "achtsam fahren"], ["zen", "Zazen", "zählen, Stille"], ["atem", "Atem", "selbst atmen, ohne Worte"],
+    ["nebenbei", "Nebenbei", "Zähneputzen, Abspülen"], ["auto", "Im Auto", "achtsam fahren"], ["anlass", "Für jetzt", "anfangen, abschalten"], ["zen", "Zazen", "zählen, Stille"], ["atem", "Atem", "selbst atmen, ohne Worte"],
     ["notbremse", "Notbremse", "bei Wut"], ["panik", "Panik", "bei Angst"],
   ];
   const STIMMEN = [["zen", "Zen", "ruhig"], ["ela", "Ela", "jung"], ["w", "Bella", "warm"], ["eli", "Elion", "männlich"]];
@@ -3045,7 +3065,7 @@ if (IST_GAST) {
   const folge = () => !wahl.art ? SCHRITTE : SCHRITTE.filter(x => !(x === "stimme" && ohneStimme(wahl.art)) && !(x === "dauer" && laengen(wahl.art).length < 2) && !(x === "hg" && ohneHg(wahl.art)));
   const weiter = () => { const f = folge(); schritt = f[f.indexOf(schritt) + 1] || "los"; zeichne(); };
   const zurueck = () => { const f = folge(); schritt = f[f.indexOf(schritt) - 1] || "art"; probe.pause(); zeichne(); };
-  const beschreibung = w => name(ARTEN, w.art) + (ohneStimme(w.art) ? "" : " · " + name(STIMMEN, w.sex)) + " · " + w.min + " Min";
+  const beschreibung = w => (durEl(w.art, w.min)?.dataset.name || name(ARTEN, w.art)) + (ohneStimme(w.art) ? "" : " · " + name(STIMMEN, w.sex)) + " · " + w.min + " Min";
 
   function zeichne() {
     const e = $("einstieg");
@@ -3065,7 +3085,7 @@ if (IST_GAST) {
         + '<button type="button" class="vid ein-weiter" data-tun="weiter"' + (wahl.sex ? "" : " disabled") + ">Weiter</button>";
     } else if (schritt === "dauer") {
       h += '<div class="ein-schritt">Schritt ' + nr + " von " + f.length + '</div><h2>Wie lange?</h2><div class="ein-kacheln">'
-        + laengen(wahl.art).map(m => kachel(m, m + " Min", "", m === wahl.min)).join("") + "</div>";
+        + laengen(wahl.art).map(m => kachel(m, m + " Min", durEl(wahl.art, m)?.dataset.name || "", m === wahl.min)).join("") + "</div>";
     } else if (schritt === "hg") {
       h += '<div class="ein-schritt">Schritt ' + nr + " von " + f.length + '</div><h2>Hintergrundklang?</h2><div class="ein-kacheln">'
         + KLAENGE.map(k => kachel(k[0], k[1], k[2], k[0] === wahl.hg)).join("") + "</div>"

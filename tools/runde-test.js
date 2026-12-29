@@ -89,9 +89,10 @@ test("Wochenkarten aus neuem und altem Format", () => {
   assert.strictEqual(K.wochenFrage(t), "Was lässt du weg?");
   assert.strictEqual(K.vermutungen("**Überblick**\n- nur Fließtext").length, 0);
 });
-test("Version 81 und Cache überall", () => {
-  assert.ok(lies("sw.js").includes("atemfunk-v81") && lies("sw.js").includes('"runde-kern.js"'));
-  assert.ok(lies("index.html").includes("Version 81<br>") && lies("journal.html").includes("Version 81"));
+test("gleiche Version und Cache überall", () => {
+  const v = lies("sw.js").match(/"atemfunk-v(\d+)"/)[1];   /* Nummer aus sw.js, damit der Test nicht bei jeder Fassung mitwächst */
+  assert.ok(+v >= 82 && lies("sw.js").includes('"runde-kern.js"'));
+  assert.ok(lies("index.html").includes("Version " + v + "<br>") && lies("journal.html").includes("Version " + v));
   for (const d of fs.readdirSync(path.join(__dirname, "..")).filter(d => d.endsWith(".html")))
     assert.ok(!lies(d).includes("shared.js?v=36"), d);
 });
