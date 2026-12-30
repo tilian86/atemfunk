@@ -114,6 +114,16 @@ test("ohne KI: Fragen aus der Sammlung, nie zweimal dieselbe", () => {
     assert.equal(z.phase, "auswerten");
   }
 });
+test("die erste Frage gilt der Grundstimmung, der Plan steht nur im Hintergrund und ganz hinten", () => {
+  const z = G.neu(3, abends);
+  assert.ok(G.AUFTAKT.includes(G.vorratFrage(vorrat, z).frage));
+  const andere = G.vorratFrage(vorrat, G.andereFrage(G.stelle(z, G.vorratFrage(vorrat, z, [], () => 0))), [], () => 0);
+  assert.equal(andere.frage, G.AUFTAKT[1], "„Andere Frage“ bringt eine andere");
+  const t = G.umfeldText(z, { jetzt: abends, frueher: "FRUEHER", heute: "HEUTE",
+    plan: G.planOk({ datum: "2027-03-10", top3: ["PLANPUNKT"] }, "2027-03-10") });
+  assert.ok(t.indexOf("FRUEHER") < t.indexOf("HEUTE") && t.indexOf("HEUTE") < t.indexOf("PLANPUNKT"));
+  assert.ok(t.includes("meistens NICHT erwähnen") && G.frageText(z, { jetzt: abends }).includes("Grundstimmung"));
+});
 test("ohne KI und ohne Sammlung: eingebaute Fragen", () => {
   let z = G.neu(3, abends);
   const gesehen = new Set();
@@ -154,7 +164,7 @@ test("Plan: nur der passende Tag, nur Zeit und Titel", () => {
 test("fehlender Plan: alles geht trotzdem", () => {
   const z = G.neu(3, abends);
   const t = G.frageText(z, { jetzt: abends, plan: null, log: null });
-  assert.ok(t.includes("Ein Tagesplan liegt nicht vor.") && t.includes("Frage 1 von 3"));
+  assert.ok(!t.includes("Tagesplan") && t.includes("Frage 1 von 3"));
 });
 test("Meditationen nur von diesem Tag", () => {
   const log = [{ t: at("2027-03-09T20:00"), min: 9, titel: "Gestern" }, { t: at("2027-03-10T08:00"), min: 5, titel: "Innehalten" },

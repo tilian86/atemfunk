@@ -1,4 +1,4 @@
-/* Gespräch über den Tag (seit Version 84): 3 oder 6 Fragen, jede entsteht aus den bisherigen Antworten.
+/* Gespräch „Wie geht's dir gerade?“ (seit Version 84): 3 oder 6 Fragen, jede entsteht aus den bisherigen Antworten.
    Ablauf und Aufträge stehen in gespraech-kern.js (mit Node geprüft: tools/gespraech-test.js).
 
    Nichts geht verloren: Zustand im localStorage (atemfunk_gespraech), Entwurf (…_entwurf), laufende KI-Anfrage
@@ -275,10 +275,10 @@
     document.body.classList.toggle("in-gespraech", offen);
     if (!offen) {
       const weiter = z && z.phase !== "ende";
-      $("gespraechBtnText").textContent = weiter ? "Gespräch fortsetzen" : "Gespräch über deinen Tag";
+      $("gespraechBtnText").textContent = weiter ? "Gespräch fortsetzen" : "Wie geht's dir gerade?";
       $("gespraechBtnSub").textContent = weiter
         ? "Du warst bei Frage " + Math.min(G.nummer(z), z.ziel) + " von " + z.ziel
-        : "Eine Frage nach der anderen, am Ende kurz ausgewertet";
+        : "Ein Gespräch, eine Frage nach der anderen, am Ende kurz ausgewertet";
       $("gespraechWahl").hidden = !!weiter;
       $("gespraechNeu").hidden = !weiter;
       return;
@@ -297,7 +297,7 @@
     $("gespraechWarte").hidden = !warten;
     $("gespraechNichtWarten").textContent = "Nicht warten";
     $("gespraechWarteText").textContent = aus ? "Liest noch einmal, was du gesagt hast …"
-      : z.runden.length ? "Denkt über deine Antwort nach …" : "Schaut sich deinen Tag an …";
+      : z.runden.length ? "Denkt über deine Antwort nach …" : "Überlegt sich eine erste Frage …";
     for (const id of ["gespraechAndere", "gespraechLesen"]) $(id).hidden = warten;
     $("gespraechReicht").hidden = aus;
     if (warten) {

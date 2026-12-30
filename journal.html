@@ -204,7 +204,7 @@ body.in-tief #gespraechKarte, body.in-runde #gespraechKarte:not(.laeuft) { displ
   <!-- Gespräch über den Tag (Oberfläche gespraech.js, Ablauf und Aufträge gespraech-kern.js) -->
   <div class="card abend" id="gespraechKarte">
     <div id="gespraechLeer">
-      <button class="btn start" id="gespraechBtn"><span id="gespraechBtnText">Gespräch über deinen Tag</span><small id="gespraechBtnSub">Eine Frage nach der anderen, am Ende kurz ausgewertet</small></button>
+      <button class="btn start" id="gespraechBtn"><span id="gespraechBtnText">Wie geht's dir gerade?</span><small id="gespraechBtnSub">Ein Gespräch, eine Frage nach der anderen, am Ende kurz ausgewertet</small></button>
       <fieldset class="laenge" id="gespraechWahl">
         <legend>Wie lang soll das Gespräch sein?</legend>
         <label><input type="radio" name="gespraechLaenge" value="3" checked><span>Kurz · 3 Fragen</span></label>
@@ -333,7 +333,7 @@ body.in-tief #gespraechKarte, body.in-runde #gespraechKarte:not(.laeuft) { displ
       <div id="faedenListe"></div>
 
       <button class="btn voll" id="abendAuto"></button>
-      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 84 · Stand 30.12.2026</div>
+      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 85 · Stand 30.12.2026</div>
     </details>
   </div>
 </div>
@@ -1059,8 +1059,8 @@ if ("serviceWorker" in navigator && location.protocol === "https:")
 </script>
 <script src="abend.js?v=7"></script>
 <script src="spiegel.js?v=1"></script>
-<script src="gespraech-kern.js?v=1"></script>
-<script src="gespraech.js?v=1"></script>
+<script src="gespraech-kern.js?v=2"></script>
+<script src="gespraech.js?v=2"></script>
 <!-- Pushfunk: Push-Empfang mit dem Atemfunk-Symbol; eigener Service Worker sw.js bindet pushfunk-push.js ein -->
 <script src="https://pushfunk.46-225-133-113.sslip.io/pushfunk.js" data-app="atemfunk" data-name="Atemfunk" data-sw="vorhanden" defer></script>
 </body>
