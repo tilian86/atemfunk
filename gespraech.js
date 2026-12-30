@@ -103,6 +103,7 @@
   }
   async function naechsteFrage(z) {
     const { start, token } = z;
+    if (!nochWarten(start, token)) return;
     if (!kiBasis() || !navigator.onLine) return ausSammlung(start, token, "Gerade ohne Verbindung.");
     geduld(z);
     const text = G.frageText(z, await umfeld(z));
@@ -132,6 +133,7 @@
   /* ---------- Auswertung ---------- */
   async function auswerten(z) {
     const { start, token } = z;
+    if (!nochWarten(start, token)) return;
     if (!kiBasis() || !navigator.onLine) return endeFehlt(start, token);
     geduld(z);
     const text = G.endeText(z, await umfeld(z));
