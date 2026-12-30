@@ -7,7 +7,7 @@
    Braucht aus journal.html: speichern, alleEintraege, zeigeHeute, zeigeFrueher, zeigeFaeden, erkenntnisse. */
 "use strict";
 (function () {
-  const G = window.GespraechKern, J = window.JournalKern, K = window.RundeKern;
+  const G = window.GespraechKern, J = window.JournalKern, K = window.RundeKern, S = window.StimmungKern;
   const ZUSTAND = "atemfunk_gespraech", ENTWURF = "atemfunk_gespraech_entwurf", OFFEN = "atemfunk_gespraech_offen";
   const LAENGE = "atemfunk_gespraech_laenge", PLAN = "atemfunk_tagesplan";
   const FRAGE_GEDULD = 45000;           /* so lange darf eine Frage dauern, dann eine aus der Sammlung */
@@ -55,7 +55,7 @@
   async function umfeld(z) {
     const jetzt = Date.now(), alle = await alleEintraege(), eigene = "tag-" + z.start;
     const amTag = e => e.datum === z.tag || (e.zeit && G.gespraechsTag(e.zeit) === z.tag);
-    const heuteText = alle.filter(e => String(e.id) !== eigene && amTag(e) && !J.notfall(e.text))
+    const heuteText = alle.filter(e => String(e.id) !== eigene && amTag(e) && !S.istStimmung(e) && !J.notfall(e.text))
       .sort((a, b) => a.zeit - b.zeit)
       .map(e => uhrzeit(e.zeit) + " — " + (e.art === "bild" ? "[Foto] " : e.art === "audio" ? "[Sprachnotiz] " : "")
         + K.fadenKlar(e.text || "")).join("\n");
@@ -66,6 +66,7 @@
     if (jr) extras.push("Seine eine Sache für dieses Jahr: " + jr.jahr.vorsatz);
     return {
       jetzt, extras,
+      stimmung: S.stand(alle, z.tag),
       plan: await holePlan(z.tag),
       log: store.getJSON("atemfunk_log", []),
       gedaechtnis: kontextBlock(erkenntnisse().slice(0, 5)),
@@ -183,11 +184,24 @@
       zeichne(z);
       return fortsetzen(z);
     }
+    beginne();
+  }
+  function beginne(anlass) {
     const n = G.laenge(document.querySelector('input[name="gespraechLaenge"]:checked').value);
     merkeEntwurf(""); hinweis("");
-    z = G.neu(n, Date.now());
-    uebernimm(z);
+    uebernimm(G.neu(n, Date.now(), anlass));
     scrollTo(0, 0);
+  }
+  /* „Darüber schreiben“ (erkannt.js): ein Gespräch, das mit diesem Gedanken beginnt */
+  function mitAnlass(anlass) {
+    const z = lade();
+    if (z && z.phase !== "ende") {
+      if (z.anlass && z.anlass.id === anlass.id) return starten();
+      if ((z.runden.length || entwurf()) && !confirm("Du hast noch ein angefangenes Gespräch. Damit endet es. Was du gesagt hast, bleibt im Journal.")) return;
+    }
+    schliessen();
+    if (lese()) vorleseFreigabe();
+    beginne(anlass);
   }
   async function antworten() {
     if (mikro && mikro.aktiv()) return;
@@ -292,7 +306,7 @@
       `<i class="${i < z.runden.length ? "fertig" : i === z.runden.length ? "jetzt" : ""}"></i>`).join("");
     const letzte = z.runden[z.runden.length - 1];
     $("gespraechZuletzt").innerHTML = letzte ? `✓ gespeichert: „${esc(K.kurzZitat(letzte.a, 44))}“`
-      + (aus ? "" : ` <button type="button" class="leise" data-aendern>Ändern</button>`) : "";
+      + (aus ? "" : ` <button type="button" class="leise" data-aendern>Ändern</button>`) : z.anlass ? `Dein Gedanke: „${esc(z.anlass.text)}“` : "";
     $("gespraechEingabe").hidden = warten;
     $("gespraechWarte").hidden = !warten;
     $("gespraechNichtWarten").textContent = "Nicht warten";
@@ -398,6 +412,7 @@
     }
     zeichne(z);
     if (z && !z.pause) fortsetzen(z);
+    window.atemGespraech = { mitAnlass };
   }
   init();
 })();

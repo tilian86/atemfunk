@@ -77,6 +77,59 @@ body.in-runde #start, body.in-tief #start, body.in-tief #abendKarte, body.in-tie
 @media (prefers-color-scheme: light) { #gespraechPunkte i:not(.fertig, .jetzt) { background: rgba(20,60,70,0.16); } }
 body.in-gespraech #start, body.in-gespraech #abendKarte, body.in-gespraech #jahrOben,
 body.in-tief #gespraechKarte, body.in-runde #gespraechKarte:not(.laeuft) { display: none; }
+/* Stimmung des Tages und „Das ist dir heute aufgefallen“ (seit Version 86) */
+body:is(.in-runde, .in-tief, .in-gespraech) :is(#stimmungKarte, #erkanntKarte) { display: none; }
+#stimmungKarte { --kurve: #b8922f; --schiene: rgba(255,255,255,0.36); --flaeche: #18233f; margin: 0 0 14px; }
+#erkanntKarte { margin: 0 0 14px; }
+.stimmung-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.stimmung-kopf h2 { font-size: 20px; font-weight: 500; margin: 0; }
+#stimmungZahl { font-size: 28px; line-height: 1; min-width: 1.3em; text-align: right; font-variant-numeric: tabular-nums; }
+#stimmungRegler { appearance: none; -webkit-appearance: none; display: block; inline-size: 100%; block-size: 56px; margin: 6px 0 0; padding: 0;
+                  background: none; border: 0; cursor: pointer; touch-action: pan-y; }
+#stimmungRegler::-webkit-slider-runnable-track { block-size: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, var(--kurve) calc(17px + (100% - 34px) * var(--teil, 0.444)), var(--schiene) 0); }
+#stimmungRegler.leer::-webkit-slider-runnable-track { background: var(--schiene); }
+#stimmungRegler::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; inline-size: 34px; block-size: 34px; margin-block-start: -13px;
+  border-radius: 50%; border: 3px solid var(--flaeche); background: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+#stimmungRegler.leer::-webkit-slider-thumb { background: var(--flaeche); }
+#stimmungRegler::-moz-range-track { block-size: 8px; border-radius: 4px; background: var(--schiene); }
+#stimmungRegler::-moz-range-progress { block-size: 8px; border-radius: 4px; background: var(--kurve); }
+#stimmungRegler.leer::-moz-range-progress { background: none; }
+#stimmungRegler::-moz-range-thumb { box-sizing: border-box; inline-size: 34px; block-size: 34px; border-radius: 50%; border: 3px solid var(--flaeche);
+  background: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+#stimmungRegler.leer::-moz-range-thumb { background: var(--flaeche); }
+.stimmung-enden { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-dim); margin-top: -4px; }
+#stimmungKurz { margin-top: 8px; line-height: 1.5; }
+#stimmungWorte .mit-marke { margin: 16px 0 8px; }
+#stimmungWorte .fuss { margin-top: 14px; }
+.worte { display: flex; flex-wrap: wrap; gap: 8px; }
+.wort { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border-radius: 999px; cursor: pointer; color: var(--ink);
+        background: none; border: 1px solid rgba(128,140,160,0.45); touch-action: manipulation; }
+.wort[aria-pressed="true"] { background: rgba(216,196,143,0.28); border-color: var(--gold); }
+.wort.neu { color: var(--ink-dim); border-style: dashed; }
+.wort-feld { width: 9.5em !important; min-height: 44px; margin: 0; }
+#stimmungHinweis:empty, #stimmungTag:empty, #stimmungKurzText:empty { display: none; }
+.stimmung-mehr { display: flex; justify-content: space-between; margin-top: 6px; }
+.stimmung-mehr [aria-expanded="true"] { color: var(--ink); }
+#stimmungWoche, #stimmungVerlauf { border-top: 1px solid rgba(128,140,160,0.25); margin-top: 6px; padding-top: 14px; }
+#stimmungWoche p { font-size: 15px; line-height: 1.5; margin: 0 0 10px; }
+#stimmungWoche b { font-size: 13px; font-weight: 500; color: var(--ink-dim); }
+#stimmungBild { cursor: pointer; touch-action: pan-y; }
+#stimmungBild svg { display: block; overflow: visible; }
+#stimmungBild text { font-size: 11px; fill: var(--ink-dim); }
+#stimmungBild .raster { stroke: rgba(128,140,160,0.3); stroke-width: 1; }
+#stimmungBild .linie { fill: none; stroke: var(--kurve); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* kein Rand um die kleinen Punkte: er sähe in der Linie wie eine Lücke aus, und Lücken bedeuten hier etwas */
+#stimmungBild .punkt { fill: var(--kurve); }
+#stimmungBild .punkt.an { fill: var(--gold); stroke: var(--flaeche); stroke-width: 2; }
+#stimmungPunkt { font-size: 14px; margin-top: 4px; min-height: 1.5em; }
+#stimmungZeilen { list-style: none; margin: 4px 0 0; padding: 0; font-size: 14px; line-height: 1.6; color: var(--ink-dim); }
+#stimmungZeilen li { padding: 4px 0; }
+#erkanntTitel { font-weight: 400; margin: 0 0 8px; }
+#erkanntListe { list-style: none; margin: 0; padding: 0; }
+#erkanntListe li + li { border-top: 1px solid rgba(128,140,160,0.25); margin-top: 14px; padding-top: 14px; }
+#erkanntListe .mit-satz { margin: 0; overflow-wrap: break-word; }
+#erkanntListe .row { justify-content: space-between; align-items: center; }
 .jahr-oben { flex-direction: column; gap: 4px; padding: 16px; border-color: var(--gold); margin-bottom: 14px; }
 .jahr-oben span { font-size: 18px; }
 .jahr-oben small { color: var(--ink-dim); font-size: 13px; text-align: center; white-space: normal; }
@@ -94,6 +147,7 @@ body.in-tief #gespraechKarte, body.in-runde #gespraechKarte:not(.laeuft) { displ
   .btn { color: var(--ink); background: rgba(20,60,70,0.06); border-color: rgba(20,60,70,0.18); }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   textarea, input { background: #fff; color: var(--ink); border-color: rgba(20,60,70,0.25); }
+  #stimmungKarte { --kurve: #8f6b0c; --schiene: rgba(20,60,70,0.55); --flaeche: #fff; }
   .nav { background: rgba(246,244,239,0.95); border-color: rgba(20,50,60,0.12); }
   .nav a.sel { background: rgba(20,60,70,0.08); }
   .btn.primary small { color: rgba(255,255,255,0.88); }
@@ -113,6 +167,45 @@ body.in-tief #gespraechKarte, body.in-runde #gespraechKarte:not(.laeuft) { displ
   <h1>Journal</h1>
 
   <button class="btn voll jahr-oben" id="jahrOben" hidden><span id="jahrObenText"></span><small id="jahrObenSub"></small></button>
+
+  <!-- Stimmung des Tages (Oberfläche stimmung.js, Rechnen stimmung-kern.js) -->
+  <section class="card kasten" id="stimmungKarte" aria-labelledby="stimmungFrage">
+    <div class="stimmung-kopf"><h2 id="stimmungFrage">Wie war dein Tag?</h2><output id="stimmungZahl" for="stimmungRegler" aria-hidden="true">–</output></div>
+    <div class="zuletzt" id="stimmungTag"></div>
+    <input type="range" id="stimmungRegler" class="leer" min="1" max="10" step="1" value="5" aria-labelledby="stimmungFrage" aria-describedby="stimmungEnden" aria-valuetext="noch nichts eingetragen">
+    <div class="stimmung-enden" id="stimmungEnden"><span>1 schwer</span><span>10 richtig gut</span></div>
+    <div class="zuletzt" id="stimmungKurz" hidden><span id="stimmungKurzText"></span> <button type="button" class="leise" id="stimmungAendern">Stichworte dazu</button></div>
+    <div id="stimmungWorte" hidden>
+      <div class="mit-marke" id="stimmungHochTitel">Was hat dich hochgezogen?</div>
+      <div class="worte" id="stimmungHoch" role="group" aria-labelledby="stimmungHochTitel"></div>
+      <div class="mit-marke" id="stimmungRunterTitel">Was hat dich runtergezogen?</div>
+      <div class="worte" id="stimmungRunter" role="group" aria-labelledby="stimmungRunterTitel"></div>
+      <div class="fuss"><button type="button" class="leise" id="stimmungLoeschen">Wert löschen</button><button type="button" class="btn" id="stimmungFertig">Fertig</button></div>
+    </div>
+    <div class="hint" id="stimmungHinweis" aria-live="polite"></div>
+    <div class="stimmung-mehr">
+      <button type="button" class="leise" id="stimmungVerlaufBtn" aria-expanded="false" aria-controls="stimmungVerlauf">Verlauf</button>
+      <button type="button" class="leise" id="stimmungWocheBtn" aria-expanded="false" aria-controls="stimmungWoche">Wochenrückblick</button>
+    </div>
+    <div id="stimmungWoche" hidden>
+      <div class="mit-marke" id="stimmungWocheTitel"></div>
+      <div id="stimmungWocheText"></div>
+      <div class="fuss" id="stimmungBlaettern"><button type="button" class="leise" id="stimmungDavor">‹ Woche davor</button><button type="button" class="leise" id="stimmungDanach">Woche danach ›</button></div>
+    </div>
+    <div id="stimmungVerlauf" hidden>
+      <div class="mit-marke">Die letzten vier Wochen</div>
+      <div id="stimmungBild"></div>
+      <div class="hint" id="stimmungPunkt" aria-live="polite"></div>
+      <details id="stimmungListe"><summary class="leise">Als Liste</summary><ul id="stimmungZeilen"></ul></details>
+    </div>
+  </section>
+
+  <!-- Gedanken, die tagsüber gemerkt wurden (erkannt.js) -->
+  <section class="card kasten" id="erkanntKarte" aria-labelledby="erkanntTitel" hidden>
+    <h2 class="mit-marke" id="erkanntTitel">Das ist dir heute aufgefallen</h2>
+    <ul id="erkanntListe"></ul>
+    <div class="mitte"><button type="button" class="leise" id="erkanntMehr" hidden></button></div>
+  </section>
 
   <!-- Monatsspiegel und Jahresrückblick (spiegel.js) -->
   <div class="card abend" id="tiefKarte" hidden>
@@ -333,15 +426,15 @@ body.in-tief #gespraechKarte, body.in-runde #gespraechKarte:not(.laeuft) { displ
       <div id="faedenListe"></div>
 
       <button class="btn voll" id="abendAuto"></button>
-      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 85 · Stand 30.12.2026</div>
+      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 86 · Stand 30.12.2026</div>
     </details>
   </div>
 </div>
 
 <script src="sync.js?v=3"></script>
 <script src="shared.js?v=37"></script>
-<script src="runde-kern.js?v=2"></script>
-<script src="journal-kern.js?v=2"></script>
+<script src="runde-kern.js?v=3"></script>
+<script src="journal-kern.js?v=3"></script>
 <script>
 "use strict";
 
@@ -704,6 +797,9 @@ function zeigeFrei(an = true) {
 }
 
 async function zeigeStart() {
+  /* Stimmung und Gedanken des Tages ziehen bei allem mit, was sich hier ändert (Löschen, Abgleich, Gesprächsende) */
+  if (window.atemStimmung) atemStimmung.zeige();
+  if (window.atemErkannt) atemErkannt.zeige();
   const alle = await alleEintraege();
   const K = window.RundeKern, jetzt = Date.now();
 
@@ -1059,8 +1155,11 @@ if ("serviceWorker" in navigator && location.protocol === "https:")
 </script>
 <script src="abend.js?v=7"></script>
 <script src="spiegel.js?v=1"></script>
-<script src="gespraech-kern.js?v=2"></script>
-<script src="gespraech.js?v=2"></script>
+<script src="gespraech-kern.js?v=3"></script>
+<script src="stimmung-kern.js?v=1"></script>
+<script src="gespraech.js?v=3"></script>
+<script src="stimmung.js?v=1"></script>
+<script src="erkannt.js?v=1"></script>
 <!-- Pushfunk: Push-Empfang mit dem Atemfunk-Symbol; eigener Service Worker sw.js bindet pushfunk-push.js ein -->
 <script src="https://pushfunk.46-225-133-113.sslip.io/pushfunk.js" data-app="atemfunk" data-name="Atemfunk" data-sw="vorhanden" defer></script>
 </body>

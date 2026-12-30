@@ -103,7 +103,8 @@
   }
 
   /* ---------- Spiegel und Rückblick ---------- */
-  const SPIEGELARTIG = /^(🪞|Wochenspiegel|Wochenrückblick|Journal-Gespräch|💬)/;
+  /* 🎚 = Stimmungswert (stimmung-kern.js): eine Zahl, kein Text – zählt nicht als Eintrag und ist kein Stoff für die KI */
+  const SPIEGELARTIG = /^(🪞|Wochenspiegel|Wochenrückblick|Journal-Gespräch|💬|🎚)/;
   const eigene = liste => liste.filter(e => !SPIEGELARTIG.test(String(e.text || "")) && String(e.text || "").trim());
   const tagKurz = d => d.slice(8, 10) + "." + d.slice(5, 7) + ".";
   function material(liste, max) {

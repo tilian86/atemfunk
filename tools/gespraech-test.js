@@ -207,6 +207,46 @@ test("Die KI meldet NOTFALL", () => {
   assert.ok(z.not && z.phase === "ende" && !z.auswertung);
 });
 
+/* ---------- „Das ist dir heute aufgefallen“ ---------- */
+const GEDANKE = { id: "e-1", text: "Wer langsam geht, kommt auch an." };
+test("Gespräch über einen Gedanken: erste Frage dorthin, danach der übliche Weg", () => {
+  let z = neuGeladen(G.neu(3, abends, GEDANKE));
+  assert.deepEqual(z.anlass, GEDANKE);
+  assert.ok(G.gueltig(z, abends));
+  const u = { jetzt: abends, extras: [] };
+  let t = G.frageText(z, u);
+  assert.ok(t.includes("„" + GEDANKE.text + "“") && t.includes("der Gedanke, den er heute festgehalten hat"));
+  z = runde(runde(z));
+  t = G.frageText(z, u);
+  assert.ok(t.includes(GEDANKE.text) && !t.includes("der Gedanke, den er heute festgehalten hat"));
+  assert.ok(G.endeText(runde(z), u).includes(GEDANKE.text));
+  const e = G.eintrag(z);
+  assert.ok(e.text.includes("Heute aufgefallen: „" + GEDANKE.text + "“"));
+  assert.equal(e.gespraech.anlass, "e-1");
+  assert.deepEqual(G.besprochen([e, G.eintrag(runde(G.neu(3, abends))), { id: "x" }]), ["e-1"]);
+  assert.equal(K.fundstueck([e], abends + 30 * 864e5, () => 0)?.satz?.includes("langsam") || false, false);
+});
+test("Ohne KI passt auch die erste Ersatzfrage zum Gedanken; „Andere Frage“ bringt eine neue", () => {
+  let z = G.neu(3, abends, GEDANKE);
+  const f = G.vorratFrage(vorrat, z, []);
+  assert.equal(f.frage, G.ZUM_GEDANKEN[0]);
+  z = G.andereFrage(G.stelle(z, f));
+  assert.equal(G.vorratFrage(vorrat, z, []).frage, G.ZUM_GEDANKEN[1]);
+  assert.ok(!G.ZUM_GEDANKEN.includes(G.vorratFrage(vorrat, runde(G.neu(3, abends, GEDANKE)), []).frage));
+});
+test("Ohne Gedanken bleibt alles wie vorher", () => {
+  const z = G.neu(3, abends);
+  assert.ok(!("anlass" in z) && !("anlass" in G.eintrag(runde(z)).gespraech));
+  assert.ok(!G.frageText(z, { jetzt: abends, extras: [] }).includes("festgehalten"));
+});
+test("Gemerktes wird geprüft: Tag, Weggelassenes, Besprochenes, Notlage, Zeichensalat", () => {
+  const p = { tag: "2027-03-10", eintraege: [GEDANKE, { id: "e-2", text: "Zweiter  Satz", weg: 1 }, { id: "e-3", text: "„Dritter\nSatz.“" }, { id: "e-4", text: "" },
+    { id: "böse id", text: "x" }, { id: "e-5", text: "Ich will nicht mehr leben" }, null] };
+  assert.deepEqual(G.erkanntOk(p, "2027-03-10"), [GEDANKE, { id: "e-3", text: "Dritter Satz." }]);
+  assert.deepEqual(G.erkanntOk(p, "2027-03-10", ["e-1"]).map(e => e.id), ["e-3"]);
+  for (const x of [null, {}, { tag: "2027-03-10" }, { ...p, tag: "2027-03-09" }]) assert.deepEqual(G.erkanntOk(x, "2027-03-10"), []);
+});
+
 /* ---------- Aufträge und Oberfläche ---------- */
 test("Aufträge: eine Frage, Plan ist kein Ereignis, Notfallregel, kurze Auswertung ohne Listen", () => {
   assert.ok(G.SYSTEM_FRAGE.includes("genau EINE"));
@@ -217,7 +257,7 @@ test("Aufträge: eine Frage, Plan ist kein Ereignis, Notfallregel, kurze Auswert
   assert.ok(/höchstens 130 Wörter/.test(G.SYSTEM_ENDE) && G.SYSTEM_ENDE.includes("Keine Liste"));
 });
 test("Öffentlicher Code ohne Namen und Diagnose", () => {
-  for (const f of ["gespraech.js", "gespraech-kern.js", "tools/gespraech-test.js"])
+  for (const f of ["gespraech.js", "gespraech-kern.js", "tools/gespraech-test.js", "stimmung-kern.js", "stimmung.js", "erkannt.js", "tools/stimmung-test.js"])
     assert.ok(!new RegExp(["Flor" + "ian", "AD" + "HS"].join("|"), "i").test(lies(f)), f);
 });
 test("Seite: alle Elemente da, Dateien im Cache, KI nur über die Bridge mit Opus", () => {

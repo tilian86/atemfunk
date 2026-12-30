@@ -148,7 +148,7 @@
 
   /* ---------- Fundstücke ---------- */
   const SCHWER = /angst|panik|wein|heul|traurig|wütend|streit|schmerz|\bweh\b|krank|gestorben|tot\b|tod\b|einsam|verzweifel|schlimm|scheiß|hass|überforder|erschöpft|depress|suizid|sterben|trennung|krebs|klinik/i;
-  const AUSSEN = /^(🪞|Wochenspiegel|Wochenrückblick|Journal-Gespräch|💬|🫂|🫀)/;
+  const AUSSEN = /^(🪞|Wochenspiegel|Wochenrückblick|Journal-Gespräch|💬|🫂|🫀|🎚)/;
   function satzAusEintrag(e) {
     if (e.art !== "text" && e.art !== "audio") return "";
     const t = String(e.text || "");
@@ -181,7 +181,8 @@
         ? (t.split("\n").find(l => l.startsWith("→ ") && !l.startsWith("→ (")) || "").slice(2) : t;
       if (a.trim()) return kurzZitat(a, 60);
     }
-    return "";
+    /* Tag nur mit Stimmungswert: den zeigen */
+    return (sortiert.map(e => String(e.text || "")).find(t => t.startsWith("🎚")) || "").split("\n")[0].replace(/^🎚\s*/, "");
   }
 
   /* ---------- Wochenspiegel als Karten ---------- */
