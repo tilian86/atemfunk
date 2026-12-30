@@ -1,0 +1,249 @@
+{
+ "_info": "Handverlesener Fragenvorrat (30.12.2026), Rückfall ohne Verbindung. Kennung = thema-Nummer; neue Fragen nur HINTEN anhängen.",
+ "themen": {
+  "szene": {
+   "name": "Ein Moment",
+   "fragen": [
+    "Welche Szene aus den letzten Tagen läuft in deinem Kopf noch nach?",
+    "Wann warst du zuletzt so bei einer Sache, dass du die Uhr vergessen hast?",
+    "Welchen Satz hast du kürzlich gehört, der hängen geblieben ist?",
+    "Wann hast du in den letzten Tagen gemerkt, dass du die Luft anhältst?",
+    "Welcher kleine Moment von heute wäre in einer Woche vergessen, wenn du ihn jetzt nicht erzählst?",
+    "Wo warst du zuletzt, als du dachtest: Hier will ich gerade nirgendwo anders sein?",
+    "Was hast du heute gesehen oder gehört, das sonst keiner bemerkt hat?",
+    "Wann ist deine Stimmung zuletzt gekippt, und was war direkt davor?",
+    "Welche Unterhaltung der letzten Tage würdest du gern noch einmal anfangen?",
+    "Wann hast du zuletzt laut gelacht, und worüber genau?"
+   ]
+  },
+  "freude": {
+   "name": "Freude",
+   "fragen": [
+    "Was hat dir in letzter Zeit mehr Spaß gemacht, als du vorher gedacht hättest?",
+    "Worauf freust du dich gerade, auch wenn es winzig ist?",
+    "Was machst du gern, ohne dass dabei irgendetwas herauskommen muss?",
+    "Welcher Geruch, Geschmack oder Klang hat dir zuletzt gutgetan?",
+    "Wobei fühlst du dich gerade leicht?",
+    "Was würdest du an einem freien Tag tun, von dem niemand weiß?",
+    "Was hat dich als Kind begeistert, das heute noch kurz aufblitzt?",
+    "Welche Kleinigkeit in deinem Alltag würdest du sehr vermissen?",
+    "Wem oder was hast du zuletzt beim Gelingen zugeschaut und dich gefreut?",
+    "Was war zuletzt schön, und du hast es zu schnell abgehakt?",
+    "Was hast du in letzter Zeit gegessen, gehört oder gesehen, das du weiterempfehlen würdest, und warum gerade das?"
+   ]
+  },
+  "staerken": {
+   "name": "Stärken",
+   "fragen": [
+    "Was ging dir zuletzt leicht von der Hand, womit andere sich schwertun?",
+    "Wobei hat dich jemand um Hilfe gebeten, und was sagt das darüber, was du kannst?",
+    "Welche Sache hast du hinbekommen, die vor einem Jahr noch zu groß gewirkt hätte?",
+    "Wann warst du zuletzt geduldiger, als du es dir zugetraut hättest?",
+    "Was hast du repariert, gelöst oder geklärt, ohne viel Aufhebens davon zu machen?",
+    "Welche deiner Macken hat dir in letzter Zeit sogar geholfen?",
+    "Wann hast du zuletzt etwas Unfertiges rausgegeben, und was ist dann passiert?",
+    "Was tust du, wenn es chaotisch wird, das tatsächlich funktioniert?",
+    "Was würde ein Mensch, der dich mag, als deine Stärke der letzten Woche nennen?",
+    "Worin bist du besser geworden, ohne es geplant zu haben?"
+   ]
+  },
+  "menschen": {
+   "name": "Menschen",
+   "fragen": [
+    "An wen hast du in letzter Zeit öfter gedacht, ohne dich zu melden?",
+    "Nach welcher Begegnung hattest du mehr Energie als vorher?",
+    "Bei wem spielst du gerade eine Rolle, die dich anstrengt?",
+    "Was würdest du jemandem gern sagen, wenn es garantiert gut ankäme?",
+    "Wer hat zuletzt etwas für dich getan, das du kaum gewürdigt hast?",
+    "Bei wem kannst du still sein, ohne dass es komisch wird?",
+    "Wo hast du zuletzt Ja gesagt und Nein gemeint?",
+    "Was hast du an jemandem in deiner Nähe neu bemerkt?",
+    "Von wem würdest du gerade gern gefragt werden, wie es dir geht?",
+    "Welcher Ärger über einen Menschen erzählt vielleicht auch etwas darüber, was du brauchst?",
+    "Mit wem würdest du gern mal wieder einen ganzen Abend ohne Plan verbringen?",
+    "Wann warst du zuletzt neugierig auf jemanden, statt nur zu antworten?"
+   ]
+  },
+  "koerper": {
+   "name": "Körper und Energie",
+   "fragen": [
+    "Wo sitzt der Stress gerade in deinem Körper, und wie fühlt er sich an?",
+    "Was hat dein Körper dir in den letzten Tagen gesagt, das du überhört hast?",
+    "Zu welcher Uhrzeit warst du zuletzt richtig wach, und was hast du damit gemacht?",
+    "Was frisst gerade am meisten Akku, obwohl es klein aussieht?",
+    "Was lädt dich zuverlässig auf, und wann hast du es zuletzt getan?",
+    "Wie klingt deine Müdigkeit gerade: nach Schlaf, nach Ruhe oder nach Abwechslung?",
+    "Wann hast du dich zuletzt in deinem Körper richtig wohlgefühlt?",
+    "Was würde dein Abend besser machen, das nichts mit dem Handy zu tun hat?",
+    "Woran merkst du als Erstes, dass es dir zu viel wird?",
+    "Was hat dir zuletzt beim Einschlafen den Kopf beschäftigt?"
+   ]
+  },
+  "aufschieben": {
+   "name": "Vorhaben",
+   "fragen": [
+    "Welche Sache schiebst du schon so lange, dass sie schwerer wirkt, als sie ist?",
+    "Was ist der peinlich kleine erste Schritt bei dem, was du vor dir herschiebst?",
+    "Welches angefangene Projekt wartet auf dich, und freust du dich oder stöhnst du?",
+    "Was hast du dir vorgenommen, das du eigentlich gar nicht willst?",
+    "Was müsste an einer unangenehmen Aufgabe anders sein, damit du einfach anfängst?",
+    "Welches Vorhaben würdest du heute offiziell beerdigen, wenn du dürftest?",
+    "Wann hast du zuletzt einfach losgelegt, und was war da anders?",
+    "Womit beschäftigst du dich gern, um etwas anderes nicht zu tun?",
+    "Was wäre fertig genug bei der Sache, die du gerade perfekt machen willst?",
+    "Welche Entscheidung liegt herum und kostet jeden Tag ein bisschen Kraft?",
+    "Was hat dich beim letzten Vorhaben mittendrin aussteigen lassen?"
+   ]
+  },
+  "mut": {
+   "name": "Mut und Angst",
+   "fragen": [
+    "Wovor hast du gerade ein bisschen Schiss, das du aber trotzdem willst?",
+    "Was würdest du tun, wenn dir die erste peinliche Minute egal wäre?",
+    "Wann warst du zuletzt mutig, auch wenn es von außen nach nichts aussah?",
+    "Welche Sorge hast du schon oft durchgespielt, ohne dass etwas passiert ist?",
+    "Welche Frage traust du dich gerade nicht zu stellen?",
+    "Was ist das Schlimmste, das du befürchtest, und was würdest du dann als Erstes tun?",
+    "Wobei wartest du auf eine Erlaubnis, die niemand geben wird?",
+    "Welche Absage würdest du riskieren, weil die Zusage so schön wäre?",
+    "Was hast du zuletzt nicht gesagt, um Ruhe zu haben?",
+    "Was Neues würdest du ausprobieren, wenn du darin schlecht sein dürftest?"
+   ]
+  },
+  "werte": {
+   "name": "Was dir wichtig ist",
+   "fragen": [
+    "Wofür hast du dir zuletzt Zeit genommen, obwohl eigentlich keine da war?",
+    "Worüber hast du dich richtig aufgeregt, und was war dir dabei heilig?",
+    "Was an deinem Alltag passt gerade überhaupt nicht zu dir?",
+    "Wann hattest du zuletzt das Gefühl: Genau dafür mache ich das alles?",
+    "Was beneidest du bei jemandem, und was verrät das?",
+    "Wovon willst du in deinem Leben deutlich mehr, ganz konkret?",
+    "Was würdest du behalten, wenn du die Hälfte deiner Verpflichtungen streichen müsstest?",
+    "Wobei ist es dir völlig egal, was andere davon halten?",
+    "Was war dir vor fünf Jahren wichtig und ist es heute nicht mehr?",
+    "Welcher Mensch lebt etwas, das du auch gern leben würdest, und was genau ist es?"
+   ]
+  },
+  "selbst": {
+   "name": "Freundlich mit dir",
+   "fragen": [
+    "Wofür hast du dich zuletzt fertiggemacht, was du einem Freund sofort verziehen hättest?",
+    "Was sagt deine strengste innere Stimme gerade, und wessen Tonfall hat sie?",
+    "Was darf diese Woche unfertig bleiben, ohne dass die Welt kippt?",
+    "Was hast du heute trotz schlechter Voraussetzungen geschafft?",
+    "Wo misst du dich gerade mit einem Maßstab, den du nie ausgesucht hast?",
+    "Was würde dir jemand sagen, der deine Woche komplett gesehen hat und dich mag?",
+    "Welchen Fehler trägst du noch mit dir herum, obwohl er längst erledigt ist?",
+    "Was brauchst du gerade, das du dir selbst geben könntest?",
+    "Wann warst du zuletzt nett zu dir, ganz praktisch?",
+    "Womit vergleichst du dich gerade, und was lässt der Vergleich weg?"
+   ]
+  },
+  "grenzen": {
+   "name": "Grenzen",
+   "fragen": [
+    "Wo gibst du gerade mehr, als du zurückbekommst?",
+    "Welche Bitte hättest du in letzter Zeit lieber abgelehnt?",
+    "Was unterbricht dich am meisten, und wer hat das erlaubt?",
+    "Wann am Tag gehörst du wirklich nur dir?",
+    "Was müsstest du einmal deutlich sagen, damit es nicht zehnmal leise nervt?",
+    "Welche Sache trägst du, die eigentlich jemand anderem gehört?",
+    "Wobei sagst du ständig: Ach, geht schon, und es geht eigentlich nicht?",
+    "Was würdest du weglassen, ohne dass es irgendjemand merkt?",
+    "Wann hast du zuletzt für dich eingestanden, und wie hat sich das danach angefühlt?",
+    "Was lässt du gerade zu nah an dich heran?"
+   ]
+  },
+  "widerspruch": {
+   "name": "Zwei Seiten",
+   "fragen": [
+    "Was willst du gerade, und was willst du gleichzeitig auch, das nicht dazu passt?",
+    "Welche Geschichte erzählst du über dich, die nicht mehr ganz stimmt?",
+    "Wobei sagst du, es sei dir egal, und schaust dann doch ständig hin?",
+    "Was verteidigst du, obwohl du selbst Zweifel daran hast?",
+    "Wann hast du zuletzt genau das getan, was du bei anderen nervig findest?",
+    "Was würdest du raten, wenn ein Freund dir deine eigene Lage schildern würde?",
+    "Welcher Teil von dir will gerade bremsen, und was will er schützen?",
+    "Was nennst du Vernunft, obwohl es vielleicht Vorsicht ist?",
+    "Welches Problem hat auch etwas Praktisches, weil es dir etwas anderes erspart?",
+    "Was war zuletzt ganz anders, als du es dir vorher ausgemalt hattest?"
+   ]
+  },
+  "arbeit": {
+   "name": "Arbeit und Geld",
+   "fragen": [
+    "Welcher Teil deiner Arbeit gerade fühlt sich nach dir an?",
+    "Welche Aufgabe würdest du sofort abgeben, und was hält dich davon ab?",
+    "Was hast du gebaut oder erledigt, das du gern jemandem zeigen würdest?",
+    "Woran merkst du, dass du gerade nur beschäftigt bist statt vorwärtszukommen?",
+    "Was wäre in deiner Arbeit anders, wenn es ruhig auch einfach sein dürfte?",
+    "Welche Geldsorge ist konkret, und welche ist nur ein Gefühl?",
+    "Mit welchem Menschen würdest du gern zusammen an etwas arbeiten?",
+    "Was hast du zuletzt gelernt, das du nicht gesucht hattest?",
+    "Welche Idee kommt immer wieder, obwohl du sie schon weggelegt hast?",
+    "Was wäre ein richtig guter Arbeitstag, erzählt von morgens bis abends?"
+   ]
+  },
+  "neugier": {
+   "name": "Spiel und Neugier",
+   "fragen": [
+    "Worüber würdest du gern eine Stunde lang jemanden ausfragen?",
+    "Wenn deine letzte Woche ein Filmtitel wäre, wie hieße er und wer spielt die Nebenrolle?",
+    "Was hat dich kürzlich ehrlich überrascht?",
+    "Welche Meinung hast du in letzter Zeit geändert?",
+    "Welche unwichtige Frage beschäftigt dich gerade erstaunlich stark?",
+    "Was würdest du tun, wenn morgen ein geschenkter Tag wäre, den keiner mitzählt?",
+    "Welche Gewohnheit von dir würde ein Außenstehender am seltsamsten finden?",
+    "Was hättest du gern als Zehnjähriger über dein heutiges Leben erfahren?",
+    "Wohin schweift dein Kopf, wenn er nichts zu tun hat?",
+    "Was würdest du gern können, ohne es je üben zu müssen, und wozu?"
+   ]
+  },
+  "rueckschau": {
+   "name": "Zurückgeschaut",
+   "fragen": [
+    "Was hat dich vor ein paar Wochen beschäftigt, das jetzt still geworden ist?",
+    "Was wiederholt sich bei dir gerade zum dritten Mal?",
+    "Welche schwierige Lage hast du schon einmal gemeistert, die der jetzigen ähnelt?",
+    "Was hat zuletzt geholfen, als gar nichts zu helfen schien?",
+    "Was würdest du an der vergangenen Woche genauso wieder machen?",
+    "Wo bist du heute weiter als vor einem halben Jahr, auch nur ein kleines Stück?",
+    "Was hast du losgelassen, ohne es groß zu merken?",
+    "Welche Entscheidung der letzten Monate war besser, als sie sich damals anfühlte?",
+    "Was hast du unterschätzt, das am Ende viel ausgemacht hat?",
+    "Was hätte dir vor einem Monat jemand sagen sollen?"
+   ]
+  },
+  "ausblick": {
+   "name": "Nach vorn",
+   "fragen": [
+    "Was soll in vier Wochen anders sein, so dass du es wirklich merkst?",
+    "Welche Sache würde alles andere ein bisschen leichter machen, wenn sie erledigt wäre?",
+    "Worauf willst du in den nächsten Tagen achten, statt es zu ändern?",
+    "Wen willst du bald sehen, und was müsstest du dafür heute tun?",
+    "Was willst du bald zum ersten Mal machen?",
+    "Welches kleine Experiment könntest du eine Woche lang ausprobieren?",
+    "Was soll dein Ich in einem Jahr von heute noch wissen?",
+    "Was willst du schützen, wenn es demnächst wieder voll wird?",
+    "Womit würdest du gern anfangen, ohne zu wissen, ob du dranbleibst?",
+    "Woran würdest du merken, dass es langsam besser wird?"
+   ]
+  },
+  "ruhe": {
+   "name": "Ruhe",
+   "fragen": [
+    "Was ist gerade eigentlich gut genug und darf so bleiben?",
+    "Wann war es in deinem Kopf zuletzt leise, und was hat das möglich gemacht?",
+    "Welcher Gedanke darf bis morgen warten?",
+    "Was würdest du heute Abend am liebsten vor der Tür lassen?",
+    "Welcher Ort in deiner Nähe beruhigt dich, und wann warst du zuletzt dort?",
+    "Was tust du, wenn niemand etwas von dir will?",
+    "Wobei kommst du zuverlässig herunter, ganz ohne Vorsatz?",
+    "Was fehlt dir gerade nicht, obwohl du dachtest, es würde dir fehlen?",
+    "Wann hast du zuletzt gar nichts gemacht, und wie war das für dich?",
+    "Was ist im Moment leiser geworden, worüber du froh bist?"
+   ]
+  }
+ }
+}

@@ -57,7 +57,28 @@ h1 { margin-bottom: 20px; }
 #abendEndeKurz { font-size: 13px; color: var(--ink-dim); margin: 6px 0; line-height: 1.5; }
 summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 6px; }
 .kasten .frage { font-size: 16px; line-height: 1.45; margin: 4px 0 2px; -webkit-user-select: text; user-select: text; }
-body.in-runde #start { display: none; }
+body.in-runde #start, body.in-tief #start, body.in-tief #abendKarte, body.in-tief #jahrOben, body.in-runde #jahrOben { display: none; }
+.jahr-oben { flex-direction: column; gap: 4px; padding: 16px; border-color: var(--gold); margin-bottom: 14px; }
+.jahr-oben span { font-size: 18px; }
+.jahr-oben small { color: var(--ink-dim); font-size: 13px; text-align: center; white-space: normal; }
+.reflex-text { white-space: pre-line; font-size: 17px; line-height: 1.6; margin: 6px 0 8px; overflow-wrap: break-word; }
+.med { text-decoration: none; text-align: center; margin-bottom: 14px; }
+.notbox p { font-size: 17px; line-height: 1.55; }
+.notbox .btn { text-decoration: none; }
+#tiefAntwort { width: 100%; margin: 10px 0 0; font-size: 16px; }
+/* helles Aussehen (nur Journal) */
+@media (prefers-color-scheme: light) {
+  :root { color-scheme: light; --bg1: #f6f4ef; --bg2: #eef0ec; --bg3: #e6ebea; --ink: #1d2a2e; --ink-dim: #55666b;
+          --accent: #1f6f86; --gold: #8a6a1f; }
+  body { background: linear-gradient(180deg, var(--bg1), var(--bg3)) fixed; color: var(--ink); }
+  .card { background: #fff; border-color: rgba(20,50,60,0.12); }
+  .btn { color: var(--ink); background: rgba(20,60,70,0.06); border-color: rgba(20,60,70,0.18); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  textarea, input { background: #fff; color: var(--ink); border-color: rgba(20,60,70,0.25); }
+  .nav { background: rgba(246,244,239,0.95); border-color: rgba(20,50,60,0.12); }
+  .nav a.sel { background: rgba(20,60,70,0.08); }
+  .btn.primary small { color: rgba(255,255,255,0.88); }
+}
 #mehr > summary { justify-content: center; color: var(--ink-dim); font-size: 14px; margin-top: 18px; }
 .reihe3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .reihe3 .btn { text-decoration: none; flex-direction: column; gap: 2px; border-radius: 18px; padding: 10px 6px; font-size: 12px; text-align: center; }
@@ -72,6 +93,42 @@ body.in-runde #start { display: none; }
 <div class="wrap">
   <h1>Journal</h1>
 
+  <button class="btn voll jahr-oben" id="jahrOben" hidden><span id="jahrObenText"></span><small id="jahrObenSub"></small></button>
+
+  <!-- Monatsspiegel und Jahresrückblick (spiegel.js) -->
+  <div class="card abend" id="tiefKarte" hidden>
+    <div class="abend-kopf"><span id="tiefTitel"></span><span id="tiefStand"></span></div>
+    <div id="tiefFrageTeil">
+      <div class="abend-frage" id="tiefFrage"></div>
+      <button class="btn rec mikro" id="tiefDiktat">🎙 Sprechen</button>
+      <textarea id="tiefAntwort" rows="4" placeholder="… oder tippen" aria-label="Deine Antwort"></textarea>
+      <button class="btn primary voll" id="tiefWeiter">Weiter</button>
+      <div class="hint" id="tiefHinweis" aria-live="polite"></div>
+      <div class="fuss">
+        <button class="leise" id="tiefZurueck">Zurück</button>
+        <button class="leise" id="tiefFrageLesen" data-label="🔊">🔊</button>
+        <button class="leise" id="tiefSpaeter">Später weitermachen</button>
+      </div>
+    </div>
+    <div class="abend-warte" id="tiefWarte" hidden><span class="abend-atem" aria-hidden="true"></span><span id="tiefWarteText"></span></div>
+    <div id="tiefErgebnis" hidden>
+      <div class="reflex-text" id="tiefText"></div>
+      <button class="btn voll" id="tiefLesen" data-label="🔊 Vorlesen">🔊 Vorlesen</button>
+      <button class="btn voll" id="tiefZu">Fertig</button>
+    </div>
+    <div class="notbox" id="tiefNot" role="alert" hidden>
+      <p id="tiefNotText"></p>
+      <a class="btn primary voll" href="tel:08001110111">Telefonseelsorge 0800 1110111</a>
+      <a class="btn voll" href="tel:112">Notruf 112</a>
+      <button class="leise" id="tiefNotWeiter">Weiter, wenn du magst</button>
+    </div>
+    <div id="tiefFehler" hidden>
+      <p class="hint" id="tiefFehlerText"></p>
+      <button class="btn voll" id="tiefNochmal">Nochmal versuchen</button>
+      <button class="leise" onclick="document.getElementById('tiefZu').click()">Schließen</button>
+    </div>
+  </div>
+
   <!-- Die Runde (Logik in abend.js, Bausteine in runde-kern.js) -->
   <div class="card abend" id="abendKarte">
     <div id="abendLeer">
@@ -82,16 +139,16 @@ body.in-runde #start { display: none; }
       <div class="zuletzt" id="abendZuletzt"></div>
       <div class="abend-spiegel" id="abendSpiegel" hidden></div>
       <div class="abend-frage" id="abendFrage" aria-live="polite"></div>
-      <div class="abend-warte" id="abendWarte" hidden><span class="abend-atem" aria-hidden="true"></span>Kurz, ich hab noch eine Nachfrage …</div>
+      <div class="abend-warte" id="abendWarte" hidden><span class="abend-atem" aria-hidden="true"></span><span id="abendWarteText"></span>
+        <button type="button" class="leise" id="abendNichtWarten">Nicht warten</button></div>
       <div id="abendEingabe">
-        <div class="wahl" id="abendWahl" hidden></div>
         <button class="btn rec mikro" id="abendDiktat">🎙 Sprechen</button>
         <textarea id="abendAntwort" rows="1" placeholder="… oder tippen" aria-label="Deine Antwort"></textarea>
         <button class="btn primary" id="abendWeiter" hidden>Weiter</button>
       </div>
       <div class="hint" id="abendHinweis" aria-live="polite"></div>
       <div class="fuss">
-        <button class="leise" id="abendAndere">Andere</button>
+        <button class="leise" id="abendAndere">Andere Frage</button>
         <button class="leise" id="abendSkip">Überspringen</button>
         <button class="leise" id="abendLesen" data-label="🔊">🔊</button>
         <button class="leise" id="abendReicht">Reicht für heute</button>
@@ -99,6 +156,18 @@ body.in-runde #start { display: none; }
     </div>
     <div id="abendEnde" hidden>
       <div class="zuletzt" id="endeZuletzt"></div>
+      <div class="notbox" id="notBox" role="alert" hidden>
+        <p id="notText"></p>
+        <a class="btn primary voll" href="tel:08001110111">Telefonseelsorge 0800 1110111</a>
+        <a class="btn voll" href="tel:112">Notruf 112</a>
+      </div>
+      <div id="reflexBox" hidden>
+        <div class="reflex-text" id="reflexInhalt"></div>
+        <button type="button" class="leise" id="reflexLesen" data-label="🔊 Vorlesen">🔊 Vorlesen</button>
+        <a class="btn voll med" id="medLink" hidden></a>
+      </div>
+      <p class="hint" id="reflexFehlt" hidden>Deine Worte sind gespeichert. Die Reflexion braucht eine Verbindung.
+        <button type="button" class="leise" id="reflexNochmal">Nochmal versuchen</button></p>
       <div id="mitnehmsel" aria-live="polite"></div>
       <button class="leise" id="wdAuf"></button>
       <div id="wdKasten" hidden>
@@ -109,7 +178,6 @@ body.in-runde #start { display: none; }
         </div>
       </div>
       <p class="hint ok" id="wdFertig" hidden></p>
-      <details id="abendEndeKurz"><summary>Kurz gesagt</summary><p id="abendZusammen"></p></details>
       <button class="btn voll" id="abendSchliessen">Fertig</button>
     </div>
   </div>
@@ -133,6 +201,7 @@ body.in-runde #start { display: none; }
     <div class="card kasten" id="fund" hidden></div>
     <div class="card kasten" id="letztes" hidden></div>
     <button class="btn voll" id="spiegelAuf" hidden></button>
+    <button class="btn voll" id="monatOben" hidden>🪞 Dein Monatsspiegel ist fällig</button>
     <div class="card" id="wocheErgebnis" hidden>
       <div id="wocheKarten"></div>
       <details id="wocheLang"><summary>Ganzer Text</summary><div class="antwort" id="wocheText"></div></details>
@@ -183,6 +252,12 @@ body.in-runde #start { display: none; }
         <button class="btn" id="exportBtn">Als Textdatei</button>
       </div>
 
+      <div class="cap">Monat und Jahr</div>
+      <div class="row" style="margin-top:0">
+        <button class="btn" id="monatBtn">Monatsspiegel</button>
+        <button class="btn" id="jahrBtn">Jahresrückblick</button>
+      </div>
+
       <div class="cap">Was ich gelernt habe</div>
       <div id="erkenntnisse"></div>
 
@@ -190,7 +265,7 @@ body.in-runde #start { display: none; }
       <div id="faedenListe"></div>
 
       <button class="btn voll" id="abendAuto"></button>
-      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 82 · Stand 29.12.2026</div>
+      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 83 · Stand 30.12.2026</div>
     </details>
   </div>
 </div>
@@ -198,6 +273,7 @@ body.in-runde #start { display: none; }
 <script src="sync.js?v=3"></script>
 <script src="shared.js?v=37"></script>
 <script src="runde-kern.js?v=1"></script>
+<script src="journal-kern.js?v=1"></script>
 <script>
 "use strict";
 
@@ -582,7 +658,8 @@ async function zeigeStart() {
   const tagNr = Math.round(Date.parse(abendTag() + "T12:00:00Z") / 864e5);
   if (offen || tagNr % 3 || store.get(FUND_ZU, "") === abendTag()) f.hidden = true;
   else if (f.hidden) {
-    const x = K.fundstueck(alle, jetzt);
+    /* Sätze aus akuter Not werden nie wieder vorgelegt */
+    const x = K.fundstueck(alle.filter(e => !window.JournalKern.notfall(e.text)), jetzt);
     f.hidden = !x;
     if (x) {
       const frage = K.alterText(x.e.zeit, jetzt) + " hast du gesagt: „" + x.satz + "“ – und heute?";
@@ -609,7 +686,7 @@ async function zeigeStart() {
   const knopf = $("spiegelAuf");
   const karten = sp && jetzt - sp.zeit < 7 * 864e5 ? K.vermutungen(sp.text) : [];
   const unbeurteilt = karten.some((v, i) => !(sp.urteile || {})[i]);
-  const genug = alle.filter(e => jetzt - e.zeit < 8 * 864e5 && !SPIEGEL_EINTRAG.test(e.text || "")).length >= 3;
+  const genug = alle.filter(e => jetzt - e.zeit < 8 * 864e5 && !window.JournalKern.SPIEGELARTIG.test(e.text || "")).length >= 3;
   knopf.dataset.neu = unbeurteilt ? "" : "1";
   knopf.textContent = unbeurteilt ? "🪞 Trifft oder Quatsch? Deine Karten" : "🪞 Deine Woche in 3 Karten";
   knopf.hidden = !$("wocheErgebnis").hidden || !(unbeurteilt || (genug && (!sp || jetzt - sp.zeit >= 7 * 864e5)));
@@ -748,7 +825,7 @@ async function wocheAnschauen() {
   const alle = await alleEintraege();
   const grenze = Date.now() - 8 * 864e5;
   const spiegel = alle.filter(e => SPIEGEL_EINTRAG.test(e.text || "")).sort((a, b) => b.zeit - a.zeit);
-  const letzte = alle.filter(e => e.zeit >= grenze && !SPIEGEL_EINTRAG.test(e.text || "")).sort((a, b) => a.zeit - b.zeit);
+  const letzte = alle.filter(e => e.zeit >= grenze && !window.JournalKern.SPIEGELARTIG.test(e.text || "")).sort((a, b) => a.zeit - b.zeit);
   if (letzte.length < 2) { $("hinweis").textContent = "Zu wenig im Journal für einen Spiegel."; return; }
   if (wartet) return hinweisWarten();
   wartet = true;
@@ -912,7 +989,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 if ("serviceWorker" in navigator && location.protocol === "https:")
   navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
-<script src="abend.js?v=6"></script>
+<script src="abend.js?v=7"></script>
+<script src="spiegel.js?v=1"></script>
 <!-- Pushfunk: Push-Empfang mit dem Atemfunk-Symbol; eigener Service Worker sw.js bindet pushfunk-push.js ein -->
 <script src="https://pushfunk.46-225-133-113.sslip.io/pushfunk.js" data-app="atemfunk" data-name="Atemfunk" data-sw="vorhanden" defer></script>
 </body>

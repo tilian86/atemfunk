@@ -2,7 +2,7 @@
    Ändert sich pushfunk-push.js, hier ?v= UND CACHE hochzählen. */
 importScripts("pushfunk-push.js?v=1");
 
-const CACHE = "atemfunk-v82";
+const CACHE = "atemfunk-v83";
 const OFFLINE = "atemfunk-offline";   /* nur Audio, gefüllt von index.html offlineLaden() aus offline.json */   /* Nummer steht auch unten auf der Startseite (index.html #appVersion) – mitziehen */
 /* Grundausstattung sofort. Alles Weitere (männliche Stimme, Programme,
    andere Klangkulissen) landet automatisch im Cache, sobald es einmal lief. */
@@ -25,7 +25,7 @@ const ASSETS = [
   "klaeren.js",
   "klaeren-kern.js",
   "abend.js",
-  "runde-kern.js",
+  "runde-kern.js", "journal-kern.js", "spiegel.js", "tagesfragen.json",
   "abendfragen.json",
   "ziele.html",
   "statistik.html",

@@ -714,7 +714,7 @@
 
   <!-- Version = Nummer aus CACHE "atemfunk-vN" in sw.js – beim Hochzählen hier mitziehen -->
   <!-- padding-bottom: Platz für die feste Navigation, sonst liegt das Ende der Startseite darunter -->
-  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 82<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
+  <div class="voice-note" id="appVersion" style="margin-top:28px; padding-bottom:calc(env(safe-area-inset-bottom) + 92px)">Atemfunk · Version 83<br><small style="opacity:.7">Klangschale: „Tibetan Singing Bowl hit 11inch“ von דג בלי מלח, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" style="color:inherit">CC BY-SA 4.0</a>, gekürzt</small></div>
 
 </div>
 
@@ -2400,7 +2400,10 @@ renderFlex();
    ?prog=notbremse-3 und ?prog=panik-3 (QR-Code, Homescreen-Symbol). Ton braucht auf iOS eine Berührung, darum Startknopf */
 {
   const pr = new URLSearchParams(location.search).get("prog");
-  const DIREKT = { "gefuehl-5": "Gefühl im Körper spüren", "notbremse-3": "Notbremse", "panik-3": "Panik" };
+  const DIREKT = { "gefuehl-5": "Gefühl im Körper spüren", "notbremse-3": "Notbremse", "panik-3": "Panik",
+    /* seit Version 83: Verweise aus der Journal-Reflexion */
+    "innehalten-5": "Innehalten", "runterkommen-5": "Runterkommen", "anlass-3": "Anfangen", "anlass-5": "Vor dem Termin",
+    "anlass-7": "Feierabend", "anlass-10": "Freundlichkeit", "staerken-5": "Stärken", "schlafen-10": "Einschlafen" };
   if (pr && Object.prototype.hasOwnProperty.call(DIREKT, pr)) {
     const mn = +pr.split("-")[1];
     history.replaceState(null, "", "index.html");
