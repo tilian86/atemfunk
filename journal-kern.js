@@ -13,7 +13,12 @@
     /\b(ich )?(will|möchte) (einfach |nur noch |am liebsten |lieber )?(sterben|tot sein)\b(?! vor)/i,
     /\b(wäre|wär) (ich )?(lieber|besser) tot\b|\bohne mich (wäre|wär|ginge es) (\w+ )?(alle[ns]? )?besser\b|\bbesser,? wenn (es mich|ich) nicht (mehr )?(gäbe|da wäre)\b/i,
     /\b(mir|selbst) (etwas|was) an(tun|zutun)\b|\bmich (selbst )?(verletzen|zu verletzen|geritzt|ritze)\b/i,
-    /\b(keinen|kein) (sinn|grund) mehr,? (\w+ )?(weiter ?)?(zu leben|weiterzumachen mit dem leben)\b/i,
+    /\b(keinen|kein|keine) (sinn|grund|kraft|lust) mehr,? (\w+ )?(weiter ?)?(zu leben|weiterzuleben|weiterzumachen mit dem leben)\b/i,
+    /\b(am liebsten|lieber)\b[^.!?\n]{0,15}\btot\b(?! ?(um|müde))/i,
+    /\bwünsch\w*[^.!?\n]{0,12}\bich (wäre|wär) (\w+ )?tot\b|\bwär(e)? ich (doch|nur|bloß|endlich) (\w+ )?tot\b/i,
+    /\b(nicht mehr|nie wieder|nie mehr) aufwachen\b|\b(nicht mehr|nie wieder|nie mehr) aufzuwachen\b/i,
+    /\bnehme? mir das leben(?=\s*([.,;!?]|$))|\bmich (\w+ ){0,2}(erhängen|zu erhängen)\b|\bmich vor (den|einen) zug\b/i,
+    /\b(das|mein) leben (\w+ ){0,3}(keinen|kein) sinn( mehr)?\b/i,
   ];
   const notfall = text => NOT.some(re => re.test(String(text || "")));
   const NOTFALL_TEXT = "Das klingt nach sehr viel, und damit sollst du nicht allein bleiben. "

@@ -31,13 +31,19 @@ test("Auswahl wiederholt nichts, bis alles dran war, und wechselt das Thema", ()
 });
 test("akute Not wird erkannt", () => {
   for (const t of ["Ich will nicht mehr leben.", "Manchmal denke ich an Suizid", "Ich möchte einfach sterben",
-    "Ich überlege, mich umzubringen", "Ohne mich wäre alles besser", "Ich will mir etwas antun", "Ich wäre lieber tot"])
+    "Ich überlege, mich umzubringen", "Ohne mich wäre alles besser", "Ich will mir etwas antun", "Ich wäre lieber tot",
+    "Am liebsten wäre ich tot.", "Ich wünschte, ich wäre tot", "Wäre ich doch einfach tot", "Ich will einfach nicht mehr aufwachen",
+    "Am schönsten wäre es, nie wieder aufzuwachen", "Ich hab keine Kraft mehr zu leben", "Manchmal denke ich, ich nehme mir das Leben",
+    "Mein Leben hat keinen Sinn mehr", "Ich will mich vor den Zug werfen"])
     assert.ok(J.notfall(t), t);
 });
 test("gewöhnliche Traurigkeit und Redensarten lösen nichts aus", () => {
   for (const t of ["Ich bin heute richtig traurig und erschöpft.", "Ich sterbe vor Langeweile", "Das war ein toter Tag",
     "Ich will nicht mehr so lange am Rechner sitzen", "Ich kann nicht mehr, so viel Stress",
-    "Die Pflanze ist gestorben", "Ich will nicht mehr arbeiten heute", "Ich habe mich totgelacht", ""])
+    "Die Pflanze ist gestorben", "Ich will nicht mehr arbeiten heute", "Ich habe mich totgelacht",
+    "Am liebsten wäre ich tot umgefallen vor Lachen", "Ich war am liebsten draußen, auch wenn ich todmüde war",
+    "Ohne Helm wäre ich vielleicht gestürzt", "Ich will nicht mehr so früh aufstehen", "Die Diskussion hatte keinen Sinn mehr",
+    "Ich nehme mir das Leben gerade leichter", ""])
     assert.ok(!J.notfall(t), t);
 });
 test("Fragen, Nachfrage und Reflexion der KI lesen", () => {
