@@ -58,6 +58,25 @@ h1 { margin-bottom: 20px; }
 summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 6px; }
 .kasten .frage { font-size: 16px; line-height: 1.45; margin: 4px 0 2px; -webkit-user-select: text; user-select: text; }
 body.in-runde #start, body.in-tief #start, body.in-tief #abendKarte, body.in-tief #jahrOben, body.in-runde #jahrOben { display: none; }
+/* Gespräch über den Tag (gespraech.js, seit Version 84) */
+#gespraechKarte { margin-top: 12px; }
+#gespraechKarte:not(.laeuft) #gespraechBtn { border-color: rgba(216,196,143,0.55); }
+.laenge { display: flex; gap: 8px; border: 0; padding: 0; margin: 8px 0 0; min-width: 0; }
+.laenge legend, .nur-hoeren { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.laenge label { flex: 1; position: relative; cursor: pointer; }
+.laenge input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.laenge span { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; font-size: 14px;
+               color: var(--ink-dim); border: 1px solid rgba(128,140,160,0.3); }
+.laenge input:checked + span { color: var(--ink); background: rgba(216,196,143,0.22); border-color: var(--gold); }
+.laenge input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+#gespraechFrage { font-size: 23px; }
+#gespraechAntwort { min-height: 80px; field-sizing: content; max-height: 40vh; font-size: 17px; }
+#gespraechWeiter { width: 100%; margin-top: 8px; min-height: 52px; }
+#gespraechEnde .mit-marke { margin: 14px 0 2px; }
+#gespraechSchritt { font-size: 17px; line-height: 1.55; margin: 0; }
+@media (prefers-color-scheme: light) { #gespraechPunkte i:not(.fertig, .jetzt) { background: rgba(20,60,70,0.16); } }
+body.in-gespraech #start, body.in-gespraech #abendKarte, body.in-gespraech #jahrOben,
+body.in-tief #gespraechKarte, body.in-runde #gespraechKarte:not(.laeuft) { display: none; }
 .jahr-oben { flex-direction: column; gap: 4px; padding: 16px; border-color: var(--gold); margin-bottom: 14px; }
 .jahr-oben span { font-size: 18px; }
 .jahr-oben small { color: var(--ink-dim); font-size: 13px; text-align: center; white-space: normal; }
@@ -182,6 +201,55 @@ body.in-runde #start, body.in-tief #start, body.in-tief #abendKarte, body.in-tie
     </div>
   </div>
 
+  <!-- Gespräch über den Tag (Oberfläche gespraech.js, Ablauf und Aufträge gespraech-kern.js) -->
+  <div class="card abend" id="gespraechKarte">
+    <div id="gespraechLeer">
+      <button class="btn start" id="gespraechBtn"><span id="gespraechBtnText">Gespräch über deinen Tag</span><small id="gespraechBtnSub">Eine Frage nach der anderen, am Ende kurz ausgewertet</small></button>
+      <fieldset class="laenge" id="gespraechWahl">
+        <legend>Wie lang soll das Gespräch sein?</legend>
+        <label><input type="radio" name="gespraechLaenge" value="3" checked><span>Kurz · 3 Fragen</span></label>
+        <label><input type="radio" name="gespraechLaenge" value="6"><span>Ausführlich · 6</span></label>
+      </fieldset>
+      <div class="mitte"><button class="leise" id="gespraechNeu" hidden>Neu anfangen (Gesagtes bleibt im Journal)</button></div>
+    </div>
+    <div id="gespraechLauf" hidden>
+      <div class="abend-kopf"><span id="gespraechStand"></span><span class="abend-punkte" id="gespraechPunkte" aria-hidden="true"></span></div>
+      <div class="zuletzt" id="gespraechZuletzt"></div>
+      <div class="abend-spiegel" id="gespraechSpiegel" hidden></div>
+      <div class="abend-frage" id="gespraechFrage" aria-live="polite"></div>
+      <div class="abend-warte" id="gespraechWarte" hidden><span class="abend-atem" aria-hidden="true"></span><span id="gespraechWarteText" role="status"></span>
+        <button type="button" class="leise" id="gespraechNichtWarten">Nicht warten</button></div>
+      <div id="gespraechEingabe">
+        <button class="btn rec mikro" id="gespraechDiktat">🎙 Sprechen</button>
+        <textarea id="gespraechAntwort" rows="2" placeholder="… oder tippen" aria-label="Deine Antwort"></textarea>
+        <button class="btn primary" id="gespraechWeiter" hidden>Weiter</button>
+      </div>
+      <div class="hint" id="gespraechHinweis" aria-live="polite"></div>
+      <div class="fuss">
+        <button class="leise" id="gespraechAndere">Andere Frage</button>
+        <button class="leise" id="gespraechLesen" data-label="🔊" aria-label="Frage vorlesen">🔊</button>
+        <button class="leise" id="gespraechReicht">Reicht für heute</button>
+        <button class="leise" id="gespraechSpaeter">Später</button>
+      </div>
+    </div>
+    <div id="gespraechEnde" hidden>
+      <div class="notbox" id="gespraechNot" role="alert" hidden>
+        <p id="gespraechNotText"></p>
+        <a class="btn primary voll" href="tel:08001110111">Telefonseelsorge 0800 1110111</a>
+        <a class="btn voll" href="tel:112">Notruf 112</a>
+      </div>
+      <div id="gespraechAus" aria-live="polite" hidden>
+        <div class="reflex-text" id="gespraechAusText"></div>
+        <div id="gespraechSchrittKasten" hidden><div class="mit-marke">Ein kleiner Schritt</div><p id="gespraechSchritt"></p></div>
+        <div id="gespraechMitKasten" hidden><div class="mit-marke">Zum Mitnehmen</div><div class="mit-satz" id="gespraechMit"></div></div>
+        <button type="button" class="btn voll" id="gespraechAusLesen" data-label="🔊 Vorlesen">🔊 Vorlesen</button>
+      </div>
+      <p class="hint" id="gespraechFehlt" hidden>Deine Antworten stehen im Journal. Die Auswertung braucht eine Verbindung.
+        <button type="button" class="leise" id="gespraechNochmal">Nochmal versuchen</button></p>
+      <button class="btn voll" id="gespraechFertig">Fertig</button>
+    </div>
+  </div>
+
   <div id="start">
     <div class="mitte"><button class="leise" id="freiAuf" aria-expanded="false" aria-controls="freiKarte">Einfach frei erzählen</button></div>
 
@@ -265,15 +333,15 @@ body.in-runde #start, body.in-tief #start, body.in-tief #abendKarte, body.in-tie
       <div id="faedenListe"></div>
 
       <button class="btn voll" id="abendAuto"></button>
-      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 83 · Stand 30.12.2026</div>
+      <div class="hint" id="stand" style="text-align:center;opacity:.6;margin-top:22px">Journal · Version 84 · Stand 30.12.2026</div>
     </details>
   </div>
 </div>
 
 <script src="sync.js?v=3"></script>
 <script src="shared.js?v=37"></script>
-<script src="runde-kern.js?v=1"></script>
-<script src="journal-kern.js?v=1"></script>
+<script src="runde-kern.js?v=2"></script>
+<script src="journal-kern.js?v=2"></script>
 <script>
 "use strict";
 
@@ -832,7 +900,7 @@ async function wocheAnschauen() {
   const fertig = warteAnzeige($("wocheBtn"), "Liest die Woche …");
   const tag = e => new Date(e.zeit).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
   /* Die geführten Runden (morgens/mittags/abends) zuerst und gesondert – sie sind das dichteste Material über ihn */
-  const RUNDE = /^(abend|morgen|mittag)-/;
+  const RUNDE = /^(abend|morgen|mittag|tag)-/;      /* auch die Gespräche über den Tag */
   const abende = letzte.filter(e => RUNDE.test(String(e.id)));
   const sonst = {};
   for (const e of letzte.filter(e => !RUNDE.test(String(e.id)))) {
@@ -842,7 +910,7 @@ async function wocheAnschauen() {
   }
   const teile = [kontextBlock(erkenntnisse().slice(0, 6)) + "Heute ist " + new Date().toLocaleDateString("de-DE",
     { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "."];
-  teile.push(abende.length ? "GEFÜHRTE RUNDEN DER WOCHE (" + abende.length + "):\n\n"
+  teile.push(abende.length ? "GEFÜHRTE RUNDEN UND GESPRÄCHE DER WOCHE (" + abende.length + "):\n\n"
     + abende.map(e => "[" + tag(e) + ", " + uhrzeit(e.zeit) + "]\n" + window.RundeKern.fadenKlar(e.text)).join("\n\n")
     : "GEFÜHRTE RUNDEN DER WOCHE: keine.");
   const sonstText = Object.entries(sonst).map(([d, z]) => d + "\n" + z.join("\n")).join("\n\n");
@@ -991,6 +1059,8 @@ if ("serviceWorker" in navigator && location.protocol === "https:")
 </script>
 <script src="abend.js?v=7"></script>
 <script src="spiegel.js?v=1"></script>
+<script src="gespraech-kern.js?v=1"></script>
+<script src="gespraech.js?v=1"></script>
 <!-- Pushfunk: Push-Empfang mit dem Atemfunk-Symbol; eigener Service Worker sw.js bindet pushfunk-push.js ein -->
 <script src="https://pushfunk.46-225-133-113.sslip.io/pushfunk.js" data-app="atemfunk" data-name="Atemfunk" data-sw="vorhanden" defer></script>
 </body>

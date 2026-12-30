@@ -160,7 +160,7 @@
   const jahrZuText = (j, r) => ["Höhepunkte\n" + r.hoehepunkte, r.schwer && "Was schwer war\n" + r.schwer,
     r.gelernt && "Was du gelernt hast\n" + r.gelernt, "Eine Sache für " + (j + 1) + "\n" + r.vorsatz].filter(Boolean).join("\n\n");
 
-  const J = { notfall, NOTFALL_TEXT, alleVorrat, waehleFrage, leseFragen, leseNachfrage, leseReflexion, MEDITATIONEN,
+  const J = { block, notfall, NOTFALL_TEXT, alleVorrat, waehleFrage, leseFragen, leseNachfrage, leseReflexion, MEDITATIONEN,
     material, eigene, monatZiel, monatName, imMonat, letzteUebung, leseMonat, saison, JAHRESFRAGEN, jahresEintragText,
     leseJahr, jahrZuText, SPIEGELARTIG };
   if (typeof module === "object" && module.exports) module.exports = J;

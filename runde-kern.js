@@ -153,7 +153,7 @@
     if (e.art !== "text" && e.art !== "audio") return "";
     const t = String(e.text || "");
     if (AUSSEN.test(t)) return "";
-    const runde = /^(abend|morgen|mittag)-/.test(String(e.id));
+    const runde = /^(abend|morgen|mittag|tag)-/.test(String(e.id));
     const antworten = runde ? t.split("\n").filter(l => l.startsWith("→ ") && !l.startsWith("→ (")).map(l => l.slice(2)) : [t];
     if (antworten.some(a => SCHWER.test(a))) return "";
     const s = satzAusWorten(antworten);
@@ -177,7 +177,7 @@
     for (const e of sortiert) {
       const t = String(e.text || "");
       if (AUSSEN.test(t)) continue;
-      const a = /^(abend|morgen|mittag)-/.test(String(e.id))
+      const a = /^(abend|morgen|mittag|tag)-/.test(String(e.id))
         ? (t.split("\n").find(l => l.startsWith("→ ") && !l.startsWith("→ (")) || "").slice(2) : t;
       if (a.trim()) return kurzZitat(a, 60);
     }
